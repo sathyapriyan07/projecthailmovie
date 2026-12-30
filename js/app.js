@@ -734,7 +734,7 @@ function renderDetailPage(data, type) {
       <div class="movie-detail-artwork${isMovie && trailer ? " movie-detail-artwork--video" : ""}">
         ${
           isMovie && trailer
-            ? `<iframe class="movie-detail-backdrop movie-detail-backdrop-video" src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(trailer.key)}?autoplay=1&mute=1&controls=0&loop=1&playlist=${encodeURIComponent(trailer.key)}&playsinline=1&rel=0&modestbranding=1" title="${escapeHtml(title)} trailer" allow="autoplay; encrypted-media; picture-in-picture" aria-hidden="true" tabindex="-1"></iframe>`
+            ? `<iframe class="movie-detail-backdrop movie-detail-backdrop-video" src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(trailer.key)}?autoplay=1&mute=1&controls=0&loop=1&playlist=${encodeURIComponent(trailer.key)}&playsinline=1&rel=0&modestbranding=1&cc_load_policy=0" title="${escapeHtml(title)} trailer" allow="autoplay; encrypted-media; picture-in-picture" aria-hidden="true" tabindex="-1"></iframe>`
             : backdrop
               ? `<img class="movie-detail-backdrop" src="${escapeHtml(backdrop)}" alt="" aria-hidden="true">`
               : `<div class="movie-detail-backdrop movie-detail-backdrop--empty" aria-hidden="true"></div>`
