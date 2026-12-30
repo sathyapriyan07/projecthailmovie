@@ -1,6 +1,11 @@
+/* ==========================================
+   FRAME — EDITORIAL CINEMA DESIGN SYSTEM
+========================================== */
+
 @import url("https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;1,500;1,600&display=swap");
 
 @import url("https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap");
+
 
 :root {
   --bg: #090a0d;
@@ -22,7 +27,10 @@
   --mono: "DM Mono", monospace;
 }
 
-/* RESET */
+
+/* ==========================================
+   RESET
+========================================== */
 
 * {
   box-sizing: border-box;
@@ -61,13 +69,19 @@ button {
   color: inherit;
 }
 
-/* APP */
+
+/* ==========================================
+   APP
+========================================== */
 
 .app-shell {
   min-height: 100vh;
 }
 
-/* SIDEBAR */
+
+/* ==========================================
+   SIDEBAR
+========================================== */
 
 .sidebar {
   width: 240px;
@@ -203,7 +217,10 @@ button {
   font-size: 18px;
 }
 
-/* MAIN */
+
+/* ==========================================
+   MAIN
+========================================== */
 
 .main {
   margin-left: 240px;
@@ -212,7 +229,10 @@ button {
   max-width: 1800px;
 }
 
-/* TOPBAR */
+
+/* ==========================================
+   TOPBAR
+========================================== */
 
 .topbar {
   height: 82px;
@@ -323,7 +343,10 @@ button {
   height: 31px;
 }
 
-/* PAGE VISIBILITY */
+
+/* ==========================================
+   PAGE VISIBILITY
+========================================== */
 
 .page {
   display: none;
@@ -333,7 +356,10 @@ button {
   display: block;
 }
 
-/* EDITORIAL TICKER */
+
+/* ==========================================
+   EDITORIAL TICKER
+========================================== */
 
 .editorial-ticker {
   overflow: hidden;
@@ -373,7 +399,10 @@ button {
   }
 }
 
-/* HERO */
+
+/* ==========================================
+   HOME HERO
+========================================== */
 
 .hero {
   height: min(610px, 66vh);
@@ -551,7 +580,10 @@ button {
   background: rgba(255,255,255,.5);
 }
 
-/* CONTENT SECTIONS */
+
+/* ==========================================
+   CONTENT SECTIONS
+========================================== */
 
 .content-section {
   padding: 43px 0 4px;
@@ -584,7 +616,10 @@ button {
   margin-left: 7px;
 }
 
-/* POSTER ROW */
+
+/* ==========================================
+   POSTER CARDS
+========================================== */
 
 .poster-row {
   display: grid;
@@ -672,7 +707,10 @@ button {
   margin-top: 5px;
 }
 
-/* CATALOG */
+
+/* ==========================================
+   CATALOG
+========================================== */
 
 .page-intro {
   padding: 70px 0 35px;
@@ -735,7 +773,10 @@ button {
   padding: 30px 0;
 }
 
-/* FOOTER */
+
+/* ==========================================
+   FOOTER
+========================================== */
 
 .footer {
   display: flex;
@@ -749,7 +790,10 @@ button {
   letter-spacing: .1em;
 }
 
-/* MODALS */
+
+/* ==========================================
+   MODALS
+========================================== */
 
 .modal,
 .detail-modal {
@@ -831,7 +875,10 @@ button {
   min-height: 14px;
 }
 
-/* DETAIL MODAL */
+
+/* ==========================================
+   DETAIL MODAL — LEGACY SUPPORT
+========================================== */
 
 .detail-modal {
   width: min(850px, calc(100% - 28px));
@@ -899,7 +946,482 @@ button {
   color: #aeb3bd;
 }
 
-/* TOAST */
+
+/* ==========================================
+   MOVIE / SERIES DETAIL HERO
+========================================== */
+
+.movie-detail-hero {
+  position: relative;
+  min-height: 570px;
+  margin: 28px -48px 0;
+  background-color: #111318;
+  background-image: var(--detail-backdrop);
+  background-size: cover;
+  background-position: center 35%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+}
+
+.movie-detail-overlay {
+  position: absolute;
+  inset: 0;
+
+  background:
+    linear-gradient(
+      90deg,
+      rgba(9,10,13,.99) 0%,
+      rgba(9,10,13,.88) 35%,
+      rgba(9,10,13,.48) 70%,
+      rgba(9,10,13,.5) 100%
+    ),
+    linear-gradient(
+      0deg,
+      #090a0d 0%,
+      transparent 50%
+    );
+}
+
+.movie-detail-inner {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  padding: 65px 48px;
+
+  display: grid;
+  grid-template-columns: 245px minmax(0, 650px);
+
+  align-items: center;
+  gap: 50px;
+}
+
+.movie-detail-poster {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2/3;
+  border-radius: 5px;
+  overflow: hidden;
+  background: #171a20;
+  box-shadow: 0 25px 65px #0009;
+}
+
+.movie-detail-poster img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.poster-detail-rating {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 7px 10px;
+  border-radius: 4px;
+  background: #090a0ddd;
+  color: var(--accent);
+  font: 11px var(--mono);
+}
+
+.movie-detail-information {
+  max-width: 680px;
+}
+
+.movie-detail-title {
+  font: 800 clamp(45px, 6vw, 76px)/.98 var(--display);
+  letter-spacing: -.075em;
+  margin: 23px 0 12px;
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+
+.movie-detail-tagline {
+  color: var(--accent);
+  font: italic 16px var(--editorial);
+  margin-bottom: 22px;
+}
+
+.movie-detail-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 11px;
+  color: #d0d1d4;
+  font: 9px var(--mono);
+  margin: 18px 0;
+}
+
+.movie-detail-meta span {
+  padding-right: 11px;
+  border-right: 1px solid #ffffff42;
+}
+
+.movie-detail-meta span:last-child {
+  border: 0;
+}
+
+.movie-detail-genres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 20px 0;
+}
+
+.detail-genre {
+  padding: 7px 10px;
+  border: 1px solid #ffffff30;
+  border-radius: 3px;
+  color: #e2e2df;
+  font: 9px var(--mono);
+  transition: .2s;
+}
+
+.detail-genre:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.movie-detail-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 23px 0;
+}
+
+.movie-detail-overview {
+  margin-top: 30px;
+  max-width: 580px;
+}
+
+.movie-detail-overview p {
+  font-size: 13px;
+  color: #d0d1d5;
+  line-height: 1.9;
+}
+
+.detail-bottom-label {
+  position: absolute;
+  bottom: 20px;
+  right: 48px;
+  color: #ffffff6e;
+  font: 9px var(--mono);
+  letter-spacing: .15em;
+}
+
+
+/* ==========================================
+   DETAIL MAIN CONTENT
+========================================== */
+
+.detail-main-content {
+  padding-bottom: 40px;
+}
+
+.detail-information-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-bottom: 1px solid var(--line);
+  padding: 26px 0;
+  gap: 15px;
+}
+
+.detail-information-strip div {
+  display: grid;
+  gap: 9px;
+}
+
+.detail-information-strip small,
+.production-item small {
+  color: var(--muted);
+  font: 9px var(--mono);
+  letter-spacing: .1em;
+}
+
+.detail-information-strip strong,
+.production-item strong {
+  font: 600 13px var(--sans);
+  color: #e8e8e5;
+}
+
+
+/* ==========================================
+   DETAIL SECTION HEADINGS
+========================================== */
+
+.detail-section {
+  padding: 55px 0 5px;
+}
+
+.detail-section-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+
+.detail-section-heading h2 {
+  font: 700 clamp(28px, 3.5vw, 42px)/1.05 var(--display);
+  letter-spacing: -.06em;
+  margin: 10px 0 0;
+}
+
+.detail-section-count {
+  color: var(--muted);
+  font: 9px var(--mono);
+  letter-spacing: .1em;
+}
+
+
+/* ==========================================
+   CAST GRID
+========================================== */
+
+.cast-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 23px 16px;
+}
+
+.cast-card {
+  min-width: 0;
+  cursor: pointer;
+}
+
+.cast-image {
+  aspect-ratio: 3/4;
+  overflow: hidden;
+  background: #171a20;
+  border-radius: 4px;
+}
+
+.cast-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform .4s ease;
+}
+
+.cast-card:hover .cast-image img {
+  transform: scale(1.05);
+}
+
+.cast-info {
+  padding-top: 11px;
+}
+
+.cast-info strong {
+  display: block;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.cast-info small {
+  display: block;
+  color: var(--muted);
+  font-size: 10px;
+  margin-top: 5px;
+  line-height: 1.5;
+}
+
+
+/* ==========================================
+   CREW
+========================================== */
+
+.crew-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.crew-group {
+  border: 1px solid var(--line);
+  background: #101217;
+  border-radius: 5px;
+  padding: 18px;
+}
+
+.crew-group-title {
+  color: var(--accent);
+  font: 10px var(--mono);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 15px;
+}
+
+.crew-person {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin: 13px 0;
+  cursor: pointer;
+}
+
+.crew-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: #252830;
+}
+
+.crew-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.crew-person strong {
+  display: block;
+  font-size: 11px;
+}
+
+.crew-person small {
+  display: block;
+  font-size: 9px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+.crew-empty {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+
+/* ==========================================
+   TRAILER
+========================================== */
+
+.trailer-container {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16/9;
+  background: #15171d;
+  overflow: hidden;
+  border-radius: 5px;
+  border: 1px solid var(--line);
+}
+
+.trailer-container iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+
+/* ==========================================
+   PRODUCTION INFORMATION
+========================================== */
+
+.production-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 15px;
+}
+
+.production-item {
+  background: #111318;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 17px;
+  display: grid;
+  gap: 12px;
+}
+
+.production-item strong {
+  line-height: 1.5;
+}
+
+.production-companies {
+  margin-top: 35px;
+}
+
+.company-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 15px;
+}
+
+.company-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: #c5c7ca;
+  font-size: 10px;
+}
+
+.company-item img {
+  max-width: 65px;
+  max-height: 28px;
+  object-fit: contain;
+}
+
+
+/* ==========================================
+   PERSON DETAIL
+========================================== */
+
+.person-detail {
+  padding: 60px 0;
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+  align-items: start;
+  gap: 40px;
+}
+
+.person-profile {
+  aspect-ratio: 3/4;
+  overflow: hidden;
+  background: #171a20;
+  border-radius: 5px;
+}
+
+.person-profile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.person-information h1 {
+  font: 800 clamp(40px, 6vw, 70px)/1 var(--display);
+  letter-spacing: -.07em;
+  margin: 20px 0;
+}
+
+.person-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 13px;
+  color: var(--muted);
+  font: 10px var(--mono);
+  margin-bottom: 30px;
+}
+
+.person-information h3 {
+  font: 600 15px var(--display);
+}
+
+.person-information p {
+  color: #b9bbc2;
+  font-size: 13px;
+  line-height: 1.9;
+  max-width: 750px;
+}
+
+
+/* ==========================================
+   TOAST
+========================================== */
 
 .toast {
   position: fixed;
@@ -923,20 +1445,28 @@ button {
   transform: translateY(0);
 }
 
-/* MOBILE NAV */
+
+/* ==========================================
+   MOBILE NAVIGATION
+========================================== */
 
 .mobile-nav {
   display: none;
 }
 
-/* SCROLL REVEAL ANIMATIONS */
+
+/* ==========================================
+   SCROLL REVEAL
+========================================== */
 
 .reveal {
   opacity: 0;
   transform: translateY(22px);
+
   transition:
     opacity .7s ease,
     transform .7s cubic-bezier(.2,.7,.2,1);
+
   transition-delay: var(--reveal-delay, 0ms);
 }
 
@@ -945,9 +1475,13 @@ button {
   transform: translateY(0);
 }
 
-/* RESPONSIVE */
+
+/* ==========================================
+   TABLET RESPONSIVE
+========================================== */
 
 @media (max-width: 1250px) {
+
   .main {
     padding: 0 30px;
   }
@@ -963,9 +1497,44 @@ button {
   .main {
     margin-left: 215px;
   }
+
+  .movie-detail-hero {
+    margin-left: -30px;
+    margin-right: -30px;
+  }
+
+  .movie-detail-inner {
+    padding-left: 30px;
+    padding-right: 30px;
+  }
+
 }
 
+
+@media (max-width: 1000px) {
+
+  .movie-detail-inner {
+    grid-template-columns: 190px minmax(0, 1fr);
+    gap: 30px;
+  }
+
+  .cast-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .crew-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .production-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+}
+
+
 @media (max-width: 900px) {
+
   .poster-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
@@ -994,9 +1563,26 @@ button {
   .breadcrumb {
     display: none;
   }
+
+  .movie-detail-hero {
+    margin-left: -24px;
+    margin-right: -24px;
+  }
+
+  .movie-detail-inner {
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+
 }
 
+
+/* ==========================================
+   MOBILE RESPONSIVE
+========================================== */
+
 @media (max-width: 680px) {
+
   .sidebar {
     display: none;
   }
@@ -1049,9 +1635,15 @@ button {
     display: none;
   }
 
+
+  /* TICKER */
+
   .editorial-ticker {
     margin: 0 -17px;
   }
+
+
+  /* HOME HERO */
 
   .hero {
     min-height: 520px;
@@ -1066,8 +1658,16 @@ button {
 
   .hero-shade {
     background:
-      linear-gradient(0deg, rgba(8,9,12,.98), rgba(8,9,12,.15) 100%),
-      linear-gradient(90deg, rgba(8,9,12,.6), transparent);
+      linear-gradient(
+        0deg,
+        rgba(8,9,12,.98),
+        rgba(8,9,12,.15) 100%
+      ),
+      linear-gradient(
+        90deg,
+        rgba(8,9,12,.6),
+        transparent
+      );
   }
 
   .hero-content {
@@ -1099,6 +1699,9 @@ button {
     display: none;
   }
 
+
+  /* HOME CONTENT */
+
   .content-section {
     padding-top: 35px;
   }
@@ -1111,6 +1714,9 @@ button {
     grid-auto-columns: 145px;
     gap: 12px;
   }
+
+
+  /* CATALOG */
 
   .poster-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1133,11 +1739,17 @@ button {
     max-width: 48%;
   }
 
+
+  /* FOOTER */
+
   .footer {
     flex-direction: column;
     gap: 12px;
     font-size: 7px;
   }
+
+
+  /* MOBILE NAV */
 
   .mobile-nav {
     position: fixed;
@@ -1146,9 +1758,11 @@ button {
     left: 0;
     right: 0;
     height: 65px;
+
     display: flex;
     justify-content: space-around;
     align-items: center;
+
     background: rgba(12,13,17,.94);
     border-top: 1px solid var(--line);
     backdrop-filter: blur(18px);
@@ -1170,6 +1784,142 @@ button {
     color: var(--accent);
   }
 
+
+  /* MOVIE DETAIL */
+
+  .movie-detail-hero {
+    margin: 17px -17px 0;
+    min-height: auto;
+    background-position: center;
+  }
+
+  .movie-detail-overlay {
+    background:
+      linear-gradient(
+        0deg,
+        #090a0d 0%,
+        rgba(9,10,13,.96) 40%,
+        rgba(9,10,13,.48) 100%
+      );
+  }
+
+  .movie-detail-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 45px 20px 35px;
+    gap: 25px;
+  }
+
+  .movie-detail-poster {
+    width: 145px;
+  }
+
+  .movie-detail-title {
+    font-size: 43px;
+    margin: 17px 0 10px;
+  }
+
+  .movie-detail-tagline {
+    font-size: 14px;
+  }
+
+  .movie-detail-meta {
+    gap: 9px;
+    line-height: 1.8;
+  }
+
+  .movie-detail-overview p {
+    font-size: 12px;
+  }
+
+  .detail-bottom-label {
+    display: none;
+  }
+
+
+  /* DETAIL INFORMATION */
+
+  .detail-information-strip {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 22px 10px;
+  }
+
+
+  /* DETAIL SECTIONS */
+
+  .detail-section {
+    padding-top: 40px;
+  }
+
+  .detail-section-heading h2 {
+    font-size: 29px;
+  }
+
+
+  /* CAST */
+
+  .cast-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px 10px;
+  }
+
+  .cast-info strong {
+    font-size: 10px;
+  }
+
+  .cast-info small {
+    font-size: 9px;
+  }
+
+
+  /* CREW */
+
+  .crew-grid {
+    grid-template-columns: 1fr;
+  }
+
+
+  /* PRODUCTION */
+
+  .production-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .production-item {
+    padding: 12px;
+  }
+
+  .production-item strong {
+    font-size: 11px;
+  }
+
+
+  /* PERSON PROFILE */
+
+  .person-detail {
+    grid-template-columns: 120px minmax(0, 1fr);
+    gap: 18px;
+    padding: 40px 0;
+  }
+
+  .person-information h1 {
+    font-size: 34px;
+    margin: 12px 0;
+  }
+
+  .person-information p {
+    font-size: 11px;
+  }
+
+  .person-meta {
+    display: grid;
+    gap: 7px;
+  }
+
+
+  /* LEGACY DETAIL MODAL */
+
   .detail-hero {
     min-height: 330px;
     padding: 24px;
@@ -1178,11 +1928,53 @@ button {
   .detail-body {
     padding: 5px 24px 25px;
   }
+
 }
 
-/* REDUCED MOTION */
+
+/* ==========================================
+   SMALL MOBILE
+========================================== */
+
+@media (max-width: 380px) {
+
+  .movie-detail-title {
+    font-size: 37px;
+  }
+
+  .movie-detail-poster {
+    width: 125px;
+  }
+
+  .cast-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .production-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .hero h1 {
+    font-size: 42px;
+  }
+
+}
+
+
+/* ==========================================
+   ACCESSIBILITY
+========================================== */
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
 
 @media (prefers-reduced-motion: reduce) {
+
   *,
   *::before,
   *::after {
@@ -1196,4 +1988,5 @@ button {
     opacity: 1;
     transform: none;
   }
+
 }
