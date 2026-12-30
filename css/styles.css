@@ -1746,6 +1746,13 @@ button {
   /* MOBILE NAV */
 
   .mobile-nav {
+    --glass-fill: rgba(12, 13, 17, .46);
+    --glass-edge: rgba(255, 255, 255, .24);
+    --glass-highlight: rgba(255, 255, 255, .2);
+    --glass-shadow: 0 18px 48px rgba(0, 0, 0, .38), inset 0 1px 0 rgba(255, 255, 255, .2);
+    --lens-fill: linear-gradient(145deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .055));
+    --lens-edge: rgba(255, 255, 255, .3);
+    --lens-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), inset 0 -1px 0 rgba(255, 255, 255, .06), 0 4px 14px rgba(0, 0, 0, .2);
     position: fixed;
     z-index: 30;
     bottom: max(12px, env(safe-area-inset-bottom));
@@ -1756,40 +1763,59 @@ button {
     display: flex;
     justify-content: stretch;
     align-items: center;
-    border: 1px solid rgba(255, 255, 255, .18);
+    border: 1px solid var(--glass-edge);
     border-radius: 24px;
-    background: rgba(12, 13, 17, .68);
-    box-shadow:
-      0 14px 40px rgba(0, 0, 0, .35),
-      inset 0 1px 0 rgba(255, 255, 255, .16);
-    backdrop-filter: blur(24px) saturate(180%);
-    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    background: var(--glass-fill);
+    box-shadow: var(--glass-shadow);
+    backdrop-filter: blur(30px) saturate(185%);
+    -webkit-backdrop-filter: blur(30px) saturate(185%);
     transform: translateX(-50%);
     isolation: isolate;
   }
 
-  .mobile-nav__lens {
+  .mobile-nav::before {
     position: absolute;
     z-index: 0;
+    inset: 0;
+    border-radius: inherit;
+    background:
+      linear-gradient(118deg, var(--glass-highlight), transparent 34% 72%, rgba(255, 255, 255, .035)),
+      radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, .08), transparent 70%);
+    content: "";
+    pointer-events: none;
+  }
+
+  .mobile-nav__lens {
+    position: absolute;
+    z-index: 1;
     inset: 6px auto 6px 6px;
     width: calc((100% - 12px) / 4);
-    border: 1px solid rgba(255, 255, 255, .2);
+    overflow: hidden;
+    border: 1px solid var(--lens-edge);
     border-radius: 18px;
-    background:
-      linear-gradient(145deg, rgba(255, 255, 255, .15), rgba(255, 255, 255, .035));
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, .2),
-      0 3px 12px rgba(0, 0, 0, .18);
-    backdrop-filter: blur(16px) saturate(180%);
-    -webkit-backdrop-filter: blur(16px) saturate(180%);
+    background: var(--lens-fill);
+    box-shadow: var(--lens-shadow);
+    backdrop-filter: blur(3px) saturate(155%);
+    -webkit-backdrop-filter: blur(3px) saturate(155%);
     transform: translateX(calc(var(--active-index, 0) * 100%));
-    transition: transform .42s cubic-bezier(.22, 1, .36, 1);
+    transition: transform .48s cubic-bezier(.2, .8, .2, 1);
+    will-change: transform;
     pointer-events: none;
+  }
+
+  .mobile-nav__lens::after {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background:
+      radial-gradient(120% 90% at 50% -10%, rgba(255, 255, 255, .26), transparent 68%),
+      linear-gradient(115deg, rgba(255, 255, 255, .1), transparent 42%);
+    content: "";
   }
 
   .mobile-nav a {
     position: relative;
-    z-index: 1;
+    z-index: 2;
     flex: 1;
     height: 100%;
     display: grid;
@@ -1799,7 +1825,7 @@ button {
     color: #777b84;
     font: 10px var(--sans);
     text-decoration: none;
-    transition: color .2s ease;
+    transition: color .24s ease, transform .24s ease;
   }
 
   .mobile-nav a span {
@@ -3052,19 +3078,19 @@ body {
 }
 
 :root[data-theme="light"] .mobile-nav {
-  background: rgba(255, 255, 255, .68);
-  border-color: rgba(255, 255, 255, .72);
-  box-shadow:
-    0 14px 40px rgba(20, 24, 31, .14),
-    inset 0 1px 0 rgba(255, 255, 255, .9);
+  --glass-fill: rgba(255, 255, 255, .58);
+  --glass-edge: rgba(255, 255, 255, .82);
+  --glass-highlight: rgba(255, 255, 255, .78);
+  --glass-shadow: 0 18px 48px rgba(20, 24, 31, .16), inset 0 1px 0 rgba(255, 255, 255, .96);
+  --lens-fill: linear-gradient(145deg, rgba(255, 255, 255, .92), rgba(255, 255, 255, .46));
+  --lens-edge: rgba(255, 255, 255, .96);
+  --lens-shadow: inset 0 1px 0 rgba(255, 255, 255, 1), inset 0 -1px 0 rgba(255, 255, 255, .4), 0 4px 14px rgba(20, 24, 31, .1);
 }
 
-:root[data-theme="light"] .mobile-nav__lens {
-  border-color: rgba(255, 255, 255, .9);
-  background: linear-gradient(145deg, rgba(255, 255, 255, .85), rgba(255, 255, 255, .45));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, .95),
-    0 3px 12px rgba(20, 24, 31, .08);
+:root[data-theme="light"] .mobile-nav__lens::after {
+  background:
+    radial-gradient(120% 90% at 50% -10%, rgba(255, 255, 255, .92), transparent 68%),
+    linear-gradient(115deg, rgba(255, 255, 255, .5), transparent 42%);
 }
 
 :root[data-theme="light"] .mobile-nav a {
@@ -3072,7 +3098,7 @@ body {
 }
 
 :root[data-theme="light"] .mobile-nav a.active {
-  color: var(--accent);
+  color: #282b32;
 }
 
 :root[data-theme="light"] .flex-carousel {
@@ -3337,16 +3363,13 @@ body {
 }
 
 :root[data-theme="dark"] .mobile-nav {
-  background: rgba(0, 0, 0, .68);
-  border-color: rgba(255, 255, 255, .18);
-  box-shadow:
-    0 14px 40px rgba(0, 0, 0, .42),
-    inset 0 1px 0 rgba(255, 255, 255, .14);
-}
-
-:root[data-theme="dark"] .mobile-nav__lens {
-  border-color: rgba(255, 255, 255, .2);
-  background: linear-gradient(145deg, rgba(255, 255, 255, .15), rgba(255, 255, 255, .035));
+  --glass-fill: rgba(0, 0, 0, .5);
+  --glass-edge: rgba(255, 255, 255, .22);
+  --glass-highlight: rgba(255, 255, 255, .16);
+  --glass-shadow: 0 18px 48px rgba(0, 0, 0, .48), inset 0 1px 0 rgba(255, 255, 255, .18);
+  --lens-fill: linear-gradient(145deg, rgba(255, 255, 255, .19), rgba(255, 255, 255, .045));
+  --lens-edge: rgba(255, 255, 255, .27);
+  --lens-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), inset 0 -1px 0 rgba(255, 255, 255, .06), 0 4px 14px rgba(0, 0, 0, .24);
 }
 
 :root[data-theme="dark"] .mobile-nav a {
@@ -3354,7 +3377,7 @@ body {
 }
 
 :root[data-theme="dark"] .mobile-nav a.active {
-  color: var(--accent);
+  color: #ffffff;
 }
 
 :root[data-theme="dark"] .flex-carousel {
