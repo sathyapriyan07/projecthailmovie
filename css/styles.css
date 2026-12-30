@@ -1122,6 +1122,61 @@ button {
   letter-spacing: .1em;
 }
 
+.soundtrack-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 14px;
+}
+
+.soundtrack-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  transition: border-color .2s, background .2s;
+}
+
+.soundtrack-card:hover {
+  border-color: var(--accent);
+}
+
+.soundtrack-card > img {
+  flex: 0 0 76px;
+  width: 76px;
+  aspect-ratio: 1;
+  object-fit: cover;
+  background: var(--panel2);
+}
+
+.soundtrack-card__info {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.soundtrack-card__info strong {
+  overflow: hidden;
+  color: var(--text);
+  font-size: 13px;
+  text-overflow: ellipsis;
+}
+
+.soundtrack-card__info small {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.soundtrack-card__link {
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 600;
+}
+
 
 /* ==========================================
    CAST GRID

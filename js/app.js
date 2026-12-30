@@ -21,6 +21,7 @@ let toastTimer;
 let catalogLoading = false;
 let catalogRequestId = 0;
 let genreRequestId = 0;
+let soundtrackRequestId = 0;
 
 const pageIds = {
   home: "homePage",
@@ -516,6 +517,85 @@ function initializeTheme() {
   });
 }
 
+function normalizeAlbumTitle(value) {
+  return String(value || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+}
+
+async function loadSoundtrackAlbums(title) {
+  const container = $("#soundtrackAlbums");
+  if (!container) return;
+  const requestId = ++soundtrackRequestId;
+  container.innerHTML = `<p class="loading-line">Searching the iTunes catalog…</p>`;
+
+  const url = new URL("https://itunes.apple.com/search");
+  url.search = new URLSearchParams({
+    term: title,
+    entity: "album",
+    media: "music",
+    limit: "20"
+  });
+
+  try {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`iTunes request failed (${response.status}).`);
+    const data = await response.json();
+    if (requestId !== soundtrackRequestId || !container.isConnected) return;
+
+    const normalizedTitle = normalizeAlbumTitle(title);
+    const albums = (data.results || [])
+      .filter(album => album.wrapperType === "collection" && album.collectionName)
+      .filter(album => normalizeAlbumTitle(album.collectionName).includes(normalizedTitle))
+      .slice(0, 6);
+
+    if (!albums.length) {
+      container.innerHTML = `<p class="empty-state">No album matching this film was found in the iTunes catalog.</p>`;
+      return;
+    }
+
+    container.innerHTML = albums.map(album => {
+      const artwork = String(album.artworkUrl100 || "").replace(/100x100bb/i, "300x300bb");
+      const year = album.releaseDate ? String(album.releaseDate).slice(0, 4) : "";
+      let collectionUrl = "";
+      try {
+        const parsedUrl = new URL(album.collectionViewUrl);
+        if (parsedUrl.protocol === "https:" &&
+            ["music.apple.com", "itunes.apple.com"].includes(parsedUrl.hostname)) {
+          collectionUrl = parsedUrl.href;
+        }
+      } catch {
+        collectionUrl = "";
+      }
+      const details = [
+        album.artistName,
+        year,
+        album.primaryGenreName,
+        album.trackCount ? `${Number(album.trackCount)} tracks` : ""
+      ].filter(Boolean).map(escapeHtml).join(" · ");
+      const cardStart = collectionUrl
+        ? `<a class="soundtrack-card" href="${escapeHtml(collectionUrl)}" target="_blank" rel="noopener noreferrer">`
+        : `<div class="soundtrack-card">`;
+      const cardEnd = collectionUrl ? "</a>" : "</div>";
+
+      return `
+        ${cardStart}
+          ${artwork ? `<img loading="lazy" src="${escapeHtml(artwork)}" alt="${escapeHtml(album.collectionName)} album artwork">` : ""}
+          <span class="soundtrack-card__info">
+            <strong>${escapeHtml(album.collectionName)}</strong>
+            <small>${details}</small>
+            ${collectionUrl ? `<span class="soundtrack-card__link">View on Apple Music ↗</span>` : ""}
+          </span>
+        ${cardEnd}`;
+    }).join("");
+  } catch (error) {
+    if (requestId !== soundtrackRequestId) return;
+    showError(container, error, "Could not load matching albums from iTunes.");
+  }
+}
+
 function initializeApp() {
   initializeTheme();
   bindEvents();
@@ -922,6 +1002,23 @@ function renderDetailPage(data, type) {
           : ""
       }
 
+      ${
+        isMovie
+          ? `
+            <section class="detail-section soundtrack-section">
+              <div class="detail-section-heading">
+                <div>
+                  <div class="eyebrow muted">MUSIC FROM THE FILM</div>
+                  <h2>Soundtrack albums<span class="accent">.</span></h2>
+                </div>
+              </div>
+              <div class="soundtrack-grid" id="soundtrackAlbums" aria-live="polite">
+                <p class="loading-line">Searching the iTunes catalog…</p>
+              </div>
+            </section>
+          `
+          : ""
+      }
 
       <!-- PRODUCTION -->
 
@@ -1106,6 +1203,7 @@ function renderDetailPage(data, type) {
 
   `;
 
+  if (isMovie) void loadSoundtrackAlbums(title);
 
   /* WATCHLIST BUTTON */
 
