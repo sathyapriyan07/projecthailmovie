@@ -181,8 +181,6 @@ function updateHero(item) {
   }
   if ($("#heroTitle")) $("#heroTitle").innerHTML = `${escapeHtml(title)}<br><em>on the big screen.</em>`;
   if ($("#heroOverview")) $("#heroOverview").textContent = item.overview || "A story worth your time.";
-  if ($("#heroMeta")) $("#heroMeta").textContent = `${yearText(item)} · ★ ${Number(item.vote_average || 0).toFixed(1)} / 10`;
-  if ($("#heroTag")) $("#heroTag").textContent = mediaTypeOf(item) === "tv" ? "FEATURED SERIES" : "FEATURED FILM";
 }
 
 async function loadGenres() {
@@ -487,7 +485,39 @@ function observeEditorialElements(root = document) {
   elements.forEach(element => observer.observe(element));
 }
 
+function initializeTheme() {
+  const toggle = $("#themeToggle");
+
+  const applyTheme = theme => {
+    const isLight = theme === "light";
+    const nextTheme = isLight ? "dark" : "light";
+    const label = `Switch to ${nextTheme} theme`;
+    document.documentElement.dataset.theme = isLight ? "light" : "dark";
+    if (toggle) {
+      toggle.setAttribute("aria-label", label);
+      toggle.title = label;
+      toggle.setAttribute("aria-pressed", String(isLight));
+      const icon = toggle.querySelector("[aria-hidden='true']");
+      if (icon) icon.textContent = isLight ? "☾" : "☼";
+    }
+    const themeColor = $('meta[name="theme-color"]');
+    if (themeColor) themeColor.content = isLight ? "#ffffff" : "#090908";
+  };
+
+  applyTheme(document.documentElement.dataset.theme);
+  toggle?.addEventListener("click", () => {
+    const nextTheme = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+    applyTheme(nextTheme);
+    try {
+      localStorage.setItem("frame-theme", nextTheme);
+    } catch (error) {
+      console.warn("Could not save the theme preference.", error);
+    }
+  });
+}
+
 function initializeApp() {
+  initializeTheme();
   bindEvents();
   $$(".content-section, .page-intro, .footer").forEach(element => element.classList.add("reveal"));
   const initialPage = pageIds[location.hash.slice(1)] ? location.hash.slice(1) : "home";

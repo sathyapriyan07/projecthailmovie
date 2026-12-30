@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 
 <head>
   <meta charset="UTF-8">
@@ -9,6 +9,16 @@
   <meta name="description" content="FRAME — Discover films, television and the people behind them.">
 
   <title>FRAME — The Art of Cinema</title>
+
+  <script>
+    try {
+      if (localStorage.getItem("frame-theme") === "light") {
+        document.documentElement.dataset.theme = "light";
+      }
+    } catch (error) {
+      console.warn("Could not read the saved theme preference.", error);
+    }
+  </script>
 
   <!-- Preconnect -->
   <link rel="preconnect" href="https://image.tmdb.org">
@@ -184,6 +194,16 @@
 
         </form>
 
+        <button
+          class="theme-toggle"
+          id="themeToggle"
+          type="button"
+          aria-label="Switch to light theme"
+          title="Switch to light theme"
+          aria-pressed="false"
+        >
+          <span aria-hidden="true">☼</span>
+        </button>
 
         <button
           class="avatar top-avatar"
@@ -214,27 +234,6 @@
 
 
         <div class="hero-content">
-
-          <div class="hero-edition">
-            FEATURED FOR YOU
-          </div>
-
-
-          <div class="eyebrow">
-
-            <i></i>
-
-            FEATURED
-
-            <span id="heroTag">FEATURED FILM</span>
-
-          </div>
-
-
-          <p class="hero-kicker" id="heroMeta">
-            A STORY WORTH YOUR TIME
-          </p>
-
 
           <h1 id="heroTitle">
             Discover<br>
