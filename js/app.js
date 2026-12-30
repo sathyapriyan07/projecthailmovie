@@ -561,44 +561,196 @@ async function loadSoundtrackAlbums(title) {
       return;
     }
 
-    container.innerHTML = albums.map(album => {
-      const artwork = String(album.artworkUrl100 || "").replace(/100x100bb/i, "300x300bb");
-      const year = album.releaseDate ? String(album.releaseDate).slice(0, 4) : "";
-      let collectionUrl = "";
-      try {
-        const parsedUrl = new URL(album.collectionViewUrl);
-        if (parsedUrl.protocol === "https:" &&
-            ["music.apple.com", "itunes.apple.com"].includes(parsedUrl.hostname)) {
-          collectionUrl = parsedUrl.href;
-        }
-      } catch {
-        collectionUrl = "";
-      }
-      const details = [
-        album.artistName,
-        year,
-        album.primaryGenreName,
-        album.trackCount ? `${Number(album.trackCount)} tracks` : ""
-      ].filter(Boolean).map(escapeHtml).join(" · ");
-      const cardStart = collectionUrl
-        ? `<a class="soundtrack-card" href="${escapeHtml(collectionUrl)}" target="_blank" rel="noopener noreferrer">`
-        : `<div class="soundtrack-card">`;
-      const cardEnd = collectionUrl ? "</a>" : "</div>";
-
-      return `
-        ${cardStart}
-          ${artwork ? `<img loading="lazy" src="${escapeHtml(artwork)}" alt="${escapeHtml(album.collectionName)} album artwork">` : ""}
-          <span class="soundtrack-card__info">
-            <strong>${escapeHtml(album.collectionName)}</strong>
-            <small>${details}</small>
-            ${collectionUrl ? `<span class="soundtrack-card__link">View on Apple Music ↗</span>` : ""}
-          </span>
-        ${cardEnd}`;
-    }).join("");
+    renderSoundtrackStack(container, albums);
   } catch (error) {
     if (requestId !== soundtrackRequestId) return;
     showError(container, error, "Could not load matching albums from iTunes.");
   }
+}
+
+function renderSoundtrackStack(container, albums) {
+  const sources = albums.map(album => {
+    const artwork = String(album.artworkUrl100 || "").replace(/100x100bb/i, "300x300bb");
+    const year = album.releaseDate ? String(album.releaseDate).slice(0, 4) : "";
+    let collectionUrl = "";
+    try {
+      const parsedUrl = new URL(album.collectionViewUrl);
+      if (parsedUrl.protocol === "https:" &&
+          ["music.apple.com", "itunes.apple.com"].includes(parsedUrl.hostname)) {
+        collectionUrl = parsedUrl.href;
+      }
+    } catch {
+      collectionUrl = "";
+    }
+    const details = [
+      year,
+      album.primaryGenreName,
+      album.trackCount ? `${Number(album.trackCount)} tracks` : ""
+    ].filter(Boolean).map(escapeHtml).join(" · ");
+    return {
+      artwork,
+      publisher: album.artistName || "Apple Music",
+      title: album.collectionName,
+      href: collectionUrl,
+      excerpt: details || "Soundtrack album"
+    };
+  });
+
+  let activeIndex = 0;
+  let isOpen = false;
+  const panelId = "soundtrack-stack-content";
+
+  container.innerHTML = `
+    <div class="source-stack" role="group" aria-label="Soundtrack albums">
+      <div class="source-stack__panel">
+        <div class="source-stack__bar">
+          <button
+            type="button"
+            class="source-stack__toggle"
+            aria-expanded="false"
+            aria-controls="${panelId}"
+            aria-label="Show ${sources.length} soundtrack albums"
+          >
+            <span class="source-stack__closed-stack" aria-hidden="true"></span>
+            <span class="source-stack__label"></span>
+            <span class="source-stack__collapse" aria-hidden="true">⌄</span>
+          </button>
+        </div>
+        <div class="source-stack__clip" id="${panelId}" aria-hidden="true" inert>
+          <div class="source-stack__body">
+            <div class="source-stack__sourcebar">
+              <div class="source-stack__marks" role="group" aria-label="Choose an album"></div>
+              <div class="source-stack__navigation">
+                <button type="button" class="source-stack__arrow" aria-label="Previous album">‹</button>
+                <button type="button" class="source-stack__arrow" aria-label="Next album">›</button>
+              </div>
+            </div>
+            <div class="source-stack__preview" aria-live="polite"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  const root = container.querySelector(".source-stack");
+  const toggle = root.querySelector(".source-stack__toggle");
+  const clip = root.querySelector(".source-stack__clip");
+  const closedStack = root.querySelector(".source-stack__closed-stack");
+  const label = root.querySelector(".source-stack__label");
+  const marks = root.querySelector(".source-stack__marks");
+  const preview = root.querySelector(".source-stack__preview");
+  const arrows = root.querySelectorAll(".source-stack__arrow");
+  const markLimit = Math.min(3, sources.length);
+  let outsidePointerHandler = null;
+
+  function renderSelection() {
+    const source = sources[activeIndex];
+    const first = Math.max(0, Math.min(activeIndex - 1, sources.length - markLimit));
+    const visibleSources = sources.slice(first, first + markLimit);
+    const albumIcon = (item, index, className = "") => `
+      <span class="source-stack__icon ${className}" style="--source-color:${["#a83e3e", "#536b80", "#756547"][index % 3]}">
+        ${item.artwork
+          ? `<img loading="lazy" src="${escapeHtml(item.artwork)}" alt="">`
+          : escapeHtml(item.publisher.slice(0, 1).toUpperCase())}
+      </span>
+    `;
+
+    root.classList.toggle("is-open", isOpen);
+    toggle.setAttribute("aria-expanded", String(isOpen));
+    toggle.setAttribute("aria-label", isOpen
+      ? "Collapse soundtrack albums"
+      : `Show ${sources.length} soundtrack albums`);
+    clip.setAttribute("aria-hidden", String(!isOpen));
+    clip.inert = !isOpen;
+    label.textContent = `${sources.length} soundtrack ${sources.length === 1 ? "album" : "albums"}`;
+    closedStack.innerHTML = sources
+      .slice(0, markLimit)
+      .map((item, index) => albumIcon(item, index))
+      .join("");
+
+    marks.innerHTML = visibleSources.map((item, offset) => {
+      const index = first + offset;
+      return `
+        <button
+          type="button"
+          class="source-stack__mark${index === activeIndex ? " is-active" : ""}"
+          data-album-index="${index}"
+          aria-label="Show ${escapeHtml(item.title)}"
+          aria-pressed="${index === activeIndex}"
+        >
+          ${albumIcon(item, index)}
+        </button>
+      `;
+    }).join("");
+
+    arrows.forEach(button => {
+      button.disabled = sources.length < 2;
+    });
+
+    const content = `
+      <span class="source-stack__meta">
+        <span>${escapeHtml(source.publisher)}</span>
+        <span>${activeIndex + 1} / ${sources.length}</span>
+      </span>
+      <span class="source-stack__headline">
+        ${escapeHtml(source.title)}
+        ${source.href ? `<span class="source-stack__external" aria-hidden="true">↗</span>` : ""}
+      </span>
+      <span class="source-stack__excerpt">${source.excerpt}</span>
+    `;
+    preview.innerHTML = source.href
+      ? `<a class="source-stack__card" href="${escapeHtml(source.href)}" target="_blank" rel="noopener noreferrer">${content}</a>`
+      : `<div class="source-stack__card">${content}</div>`;
+  }
+
+  function setOpen(nextOpen) {
+    isOpen = nextOpen;
+    renderSelection();
+    if (outsidePointerHandler) {
+      document.removeEventListener("pointerdown", outsidePointerHandler);
+      outsidePointerHandler = null;
+    }
+    if (isOpen) {
+      outsidePointerHandler = event => {
+        if (!root.contains(event.target)) setOpen(false);
+      };
+      document.addEventListener("pointerdown", outsidePointerHandler);
+    }
+  }
+
+  function select(index, focusSelection = false) {
+    activeIndex = (sources.length + index) % sources.length;
+    renderSelection();
+    if (focusSelection) {
+      root.querySelector(`[data-album-index="${activeIndex}"]`)?.focus();
+    }
+  }
+
+  toggle.addEventListener("click", () => setOpen(!isOpen));
+  marks.addEventListener("click", event => {
+    const mark = event.target.closest("[data-album-index]");
+    if (mark) select(Number(mark.dataset.albumIndex));
+  });
+  arrows[0].addEventListener("click", () => select(activeIndex - 1));
+  arrows[1].addEventListener("click", () => select(activeIndex + 1));
+  root.addEventListener("keydown", event => {
+    if (event.key === "Escape" && isOpen) {
+      event.preventDefault();
+      setOpen(false);
+      toggle.focus();
+      return;
+    }
+    if (!isOpen || !["ArrowRight", "ArrowLeft", "Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    const nextIndex = event.key === "Home"
+      ? 0
+      : event.key === "End"
+        ? sources.length - 1
+        : activeIndex + (event.key === "ArrowRight" ? 1 : -1);
+    select(nextIndex, event.target.hasAttribute("data-album-index"));
+  });
+
+  renderSelection();
 }
 
 function initializeApp() {

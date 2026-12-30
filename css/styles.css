@@ -1190,6 +1190,250 @@ button {
   font-weight: 600;
 }
 
+.source-stack {
+  width: min(100%, 430px);
+  max-width: 100%;
+  color: var(--text);
+  font-size: 13px;
+  letter-spacing: -.015em;
+  line-height: 1.4;
+}
+
+.source-stack__panel {
+  overflow: hidden;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, .3);
+}
+
+.source-stack__bar {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.source-stack__toggle,
+.source-stack__mark,
+.source-stack__arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.source-stack__toggle {
+  width: 100%;
+  min-height: 44px;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 0 4px;
+  border-radius: 10px;
+  text-align: left;
+}
+
+.source-stack__toggle:hover,
+.source-stack__arrow:hover {
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+}
+
+.source-stack__toggle:focus-visible,
+.source-stack__mark:focus-visible,
+.source-stack__arrow:focus-visible,
+.source-stack__card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.source-stack__closed-stack {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  padding-left: 8px;
+}
+
+.source-stack__icon {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  place-items: center;
+  overflow: hidden;
+  border: 2px solid var(--panel);
+  border-radius: 50%;
+  background: var(--source-color, #52525b);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.source-stack__closed-stack .source-stack__icon + .source-stack__icon {
+  margin-left: -9px;
+}
+
+.source-stack__icon img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.source-stack__label {
+  flex: 1;
+  overflow: hidden;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.source-stack__collapse {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  place-items: center;
+  border-radius: 9px;
+  color: var(--muted);
+  transition: transform .3s ease;
+}
+
+.source-stack.is-open .source-stack__collapse {
+  transform: rotate(180deg);
+}
+
+.source-stack__clip {
+  display: grid;
+  grid-template-rows: 0fr;
+  overflow: hidden;
+  opacity: 0;
+  transition: grid-template-rows .34s cubic-bezier(.2, .75, .25, 1), opacity .2s ease;
+}
+
+.source-stack.is-open .source-stack__clip {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.source-stack__body {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.source-stack__sourcebar {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 4px 4px 0;
+}
+
+.source-stack__marks {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.source-stack__mark {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  opacity: .7;
+  transition: opacity .16s ease, transform .16s ease, box-shadow .16s ease;
+}
+
+.source-stack__mark .source-stack__icon {
+  border-color: var(--panel);
+}
+
+.source-stack__mark:hover,
+.source-stack__mark.is-active {
+  opacity: 1;
+  transform: scale(1.05);
+}
+
+.source-stack__mark.is-active {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.source-stack__navigation {
+  display: flex;
+  gap: 3px;
+  margin-left: auto;
+}
+
+.source-stack__arrow {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  color: var(--muted);
+  font-size: 22px;
+  line-height: 1;
+}
+
+.source-stack__arrow:disabled {
+  cursor: default;
+  opacity: .35;
+}
+
+.source-stack__preview {
+  display: grid;
+  margin-top: 7px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+}
+
+.source-stack__card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  padding: 14px 15px 16px;
+  color: inherit;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.source-stack__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.source-stack__headline {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 7px;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.source-stack__external {
+  flex: 0 0 auto;
+  color: var(--accent);
+}
+
+.source-stack__excerpt {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
 
 /* ==========================================
    CAST GRID
