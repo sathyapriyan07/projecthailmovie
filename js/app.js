@@ -86,6 +86,7 @@ function navigate(page, { updateHash = true } = {}) {
   if (updateHash && location.hash !== `#${state.page}`) {
     history.pushState(null, "", `#${state.page}`);
   }
+  observeEditorialElements(document.getElementById(pageId));
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -156,6 +157,15 @@ function updateHero(item) {
   const title = titleOf(item);
   const backdropElement = $("#heroBackdrop");
   if (backdropElement && backdrop) backdropElement.style.backgroundImage = `url("${backdrop}")`;
+  const posterElement = $("#heroPoster");
+  const poster = imageUrl(item.poster_path);
+  if (posterElement) {
+    posterElement.hidden = !poster;
+    if (poster) {
+      posterElement.src = poster;
+      posterElement.alt = `${title} poster`;
+    }
+  }
   if ($("#heroTitle")) $("#heroTitle").innerHTML = `${escapeHtml(title)}<br><em>on the big screen.</em>`;
   if ($("#heroOverview")) $("#heroOverview").textContent = item.overview || "A story worth your time.";
   if ($("#heroMeta")) $("#heroMeta").textContent = `${yearText(item)} · ★ ${Number(item.vote_average || 0).toFixed(1)} / 10`;
@@ -445,7 +455,10 @@ function bindEvents() {
 }
 
 function observeEditorialElements(root = document) {
-  const elements = root.querySelectorAll(".reveal");
+  root.querySelectorAll(".detail-information-strip, .detail-section, .person-detail").forEach(element => {
+    element.classList.add("reveal");
+  });
+  const elements = root.querySelectorAll(".reveal:not(.is-visible)");
   if (!("IntersectionObserver" in window)) {
     elements.forEach(element => element.classList.add("is-visible"));
     return;
@@ -463,6 +476,7 @@ function observeEditorialElements(root = document) {
 
 function initializeApp() {
   bindEvents();
+  $$(".content-section, .page-intro, .footer").forEach(element => element.classList.add("reveal"));
   const initialPage = pageIds[location.hash.slice(1)] ? location.hash.slice(1) : "home";
   navigate(initialPage, { updateHash: false });
   if (!tmdbConfigured()) {
