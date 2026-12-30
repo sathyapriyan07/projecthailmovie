@@ -1,6 +1,6 @@
 const mounted = new WeakMap();
 
-export function mountFlexCarousel(container, cardsMarkup, { label = "Film carousel", onSelect } = {}) {
+export function mountFlexCarousel(container, cardsMarkup, { label = "Film carousel", onSelect, onActiveChange } = {}) {
   mounted.get(container)?.();
   if (!cardsMarkup) {
     container.innerHTML = `<p class="empty-state">No titles found in this collection.</p>`;
@@ -43,7 +43,14 @@ export function mountFlexCarousel(container, cardsMarkup, { label = "Film carous
 
   const renderActive = (index, delta) => {
     const active = Math.abs(delta) < Math.max(34, cards[index].offsetWidth * 0.3);
-    if (!active || index === activeIndex) return;
+    if (!active) {
+      if (activeIndex !== -1) {
+        activeIndex = -1;
+        onActiveChange?.(null, -1);
+      }
+      return;
+    }
+    if (index === activeIndex) return;
     activeIndex = index;
     const title = cards[index].querySelector(".poster-info strong")?.textContent || `Title ${index + 1}`;
     const subtitle = cards[index].querySelector(".poster-info small")?.textContent || "";
@@ -55,6 +62,7 @@ export function mountFlexCarousel(container, cardsMarkup, { label = "Film carous
     liveRegion.textContent = `${title}, ${index + 1} of ${cards.length}`;
     previous.disabled = index === 0;
     next.disabled = index === cards.length - 1;
+    onActiveChange?.(cards[index], index);
   };
 
   const updateCards = () => {

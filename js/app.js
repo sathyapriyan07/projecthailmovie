@@ -22,6 +22,8 @@ let catalogLoading = false;
 let catalogRequestId = 0;
 let genreRequestId = 0;
 let soundtrackRequestId = 0;
+const carouselTrailerCache = new Map();
+const carouselTrailerCleanups = new WeakMap();
 
 const pageIds = {
   home: "homePage",
@@ -97,16 +99,18 @@ function navigate(page, { updateHash = true } = {}) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-function renderPosterCards(items = []) {
+function renderPosterCards(items = [], { useBackdrops = false } = {}) {
   return items.filter(item => item && item.id && item.media_type !== "person")
     .map(item => {
       const type = mediaTypeOf(item);
-      const poster = imageUrl(item.poster_path);
+      const image = useBackdrops
+        ? imageUrl(item.backdrop_path || item.poster_path, "w780")
+        : imageUrl(item.poster_path);
       const title = titleOf(item);
       return `
         <article class="poster-card" data-id="${Number(item.id)}" data-type="${type}" tabindex="0">
           <div class="poster-wrap">
-            <img loading="lazy" src="${poster || "https://placehold.co/500x750/e2ddd1/777?text=No+Poster"}" alt="${escapeHtml(title)} poster">
+            <img loading="lazy" src="${image || "https://placehold.co/500x750/e2ddd1/777?text=No+Poster"}" alt="${escapeHtml(title)} ${useBackdrops ? "backdrop" : "poster"}">
             <span class="poster-rating">★ ${Number(item.vote_average || 0).toFixed(1)}</span>
             <button class="save-quick" type="button" aria-label="Save ${escapeHtml(title)}" title="Add to watchlist">♡</button>
           </div>
@@ -137,14 +141,122 @@ function renderCollection(container, items, type) {
     container.innerHTML = renderPeopleCards(items) || `<p class="empty-state">No people found in this collection.</p>`;
     return;
   }
-  mountFlexCarousel(container, renderPosterCards(items), {
-    label: container.id === "trendingRow"
-      ? "Trending films and series"
-      : container.id === "popularTv"
-        ? "Popular television series"
-        : "Popular films",
-    onSelect: card => void openDetails(Number(card.dataset.id), card.dataset.type || "movie")
+  const cardsMarkup = renderPosterCards(items, { useBackdrops: true });
+  const label = container.id === "trendingRow"
+    ? "Trending films and series"
+    : container.id === "popularTv"
+      ? "Popular television series"
+      : "Popular films";
+  carouselTrailerCleanups.get(container)?.();
+  const trailerPreview = cardsMarkup ? setupCarouselTrailerPreview(container) : null;
+  if (trailerPreview) carouselTrailerCleanups.set(container, trailerPreview.cleanup);
+
+  mountFlexCarousel(container, cardsMarkup, {
+    label,
+    onSelect: card => void openDetails(Number(card.dataset.id), card.dataset.type || "movie"),
+    onActiveChange: trailerPreview?.onActiveChange
   });
+}
+
+function setupCarouselTrailerPreview(container) {
+  let activeCard = null;
+  let isVisible = false;
+  let requestVersion = 0;
+
+  const clearPreview = () => {
+    requestVersion += 1;
+    container.querySelectorAll(".homepage-trailer-frame").forEach(frame => frame.remove());
+    container.querySelectorAll(".poster-wrap.has-trailer-preview")
+      .forEach(wrapper => wrapper.classList.remove("has-trailer-preview"));
+  };
+
+  const loadActivePreview = async () => {
+    if (!activeCard || !isVisible || document.hidden) return;
+
+    const card = activeCard;
+    const id = Number(card.dataset.id);
+    const type = card.dataset.type === "tv" ? "tv" : "movie";
+    if (!Number.isSafeInteger(id) || id <= 0) return;
+
+    const version = requestVersion;
+    const key = `${type}:${id}`;
+    let trailerPromise = carouselTrailerCache.get(key);
+    if (!trailerPromise) {
+      trailerPromise = tmdb(`/${type}/${id}`, {
+        language: "en-US",
+        append_to_response: "videos"
+      }).then(data => findTrailer(data.videos?.results || []))
+        .catch(error => {
+          carouselTrailerCache.delete(key);
+          console.warn(`Could not load trailer preview for ${titleOf({ title: card.querySelector(".poster-info strong")?.textContent })}.`, error);
+          return null;
+        });
+      carouselTrailerCache.set(key, trailerPromise);
+    }
+
+    const trailer = await trailerPromise;
+    if (!trailer || version !== requestVersion || activeCard !== card ||
+        !isVisible || document.hidden || !card.isConnected || !card.hasAttribute("data-active")) return;
+
+    const wrapper = card.querySelector(".poster-wrap");
+    if (!wrapper || wrapper.querySelector(".homepage-trailer-frame")) return;
+
+    const frame = document.createElement("iframe");
+    frame.className = "homepage-trailer-frame";
+    frame.src = trailerEmbedUrl(trailer);
+    frame.title = `${card.querySelector(".poster-info strong")?.textContent || "Title"} trailer preview`;
+    frame.allow = "autoplay; encrypted-media; picture-in-picture";
+    frame.setAttribute("aria-hidden", "true");
+    frame.tabIndex = -1;
+    frame.addEventListener("load", () => {
+      if (version === requestVersion && activeCard === card && isVisible) {
+        frame.classList.add("is-loaded");
+      }
+    }, { once: true });
+
+    wrapper.classList.add("has-trailer-preview");
+    wrapper.prepend(frame);
+  };
+
+  const onActiveChange = card => {
+    activeCard = card;
+    clearPreview();
+    void loadActivePreview();
+  };
+
+  const onVisibilityChange = () => {
+    if (document.hidden) {
+      clearPreview();
+    } else if (isVisible) {
+      void loadActivePreview();
+    }
+  };
+
+  const observer = "IntersectionObserver" in window
+    ? new IntersectionObserver(entries => {
+        const nextVisibility = Boolean(entries[0]?.isIntersecting);
+        if (nextVisibility === isVisible) return;
+        isVisible = nextVisibility;
+        if (isVisible) void loadActivePreview();
+        else clearPreview();
+      }, { threshold: 0.1 })
+    : null;
+
+  observer?.observe(container);
+  if (!observer) {
+    const rect = container.getBoundingClientRect();
+    isVisible = rect.bottom > 0 && rect.top < window.innerHeight;
+  }
+  document.addEventListener("visibilitychange", onVisibilityChange);
+
+  return {
+    onActiveChange,
+    cleanup() {
+      observer?.disconnect();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      clearPreview();
+    }
+  };
 }
 
 async function loadHome() {
@@ -886,7 +998,7 @@ function renderDetailPage(data, type) {
       <div class="movie-detail-artwork${isMovie && trailer ? " movie-detail-artwork--video" : ""}">
         ${
           isMovie && trailer
-            ? `<iframe class="movie-detail-backdrop movie-detail-backdrop-video" src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(trailer.key)}?autoplay=1&mute=1&controls=0&loop=1&playlist=${encodeURIComponent(trailer.key)}&playsinline=1&rel=0&modestbranding=1&cc_load_policy=0" title="${escapeHtml(title)} trailer" allow="autoplay; encrypted-media; picture-in-picture" aria-hidden="true" tabindex="-1"></iframe>`
+            ? `<iframe class="movie-detail-backdrop movie-detail-backdrop-video" src="${trailerEmbedUrl(trailer)}" title="${escapeHtml(title)} trailer" allow="autoplay; encrypted-media; picture-in-picture" aria-hidden="true" tabindex="-1"></iframe>`
             : backdrop
               ? `<img class="movie-detail-backdrop" src="${escapeHtml(backdrop)}" alt="" aria-hidden="true">`
               : `<div class="movie-detail-backdrop movie-detail-backdrop--empty" aria-hidden="true"></div>`
@@ -1462,6 +1574,11 @@ function formatMoney(amount) {
 /* ==========================================
    TRAILER FINDER
 ========================================== */
+
+function trailerEmbedUrl(trailer) {
+  const key = encodeURIComponent(trailer.key);
+  return `https://www.youtube-nocookie.com/embed/${key}?autoplay=1&mute=1&controls=0&loop=1&playlist=${key}&playsinline=1&rel=0&modestbranding=1&cc_load_policy=0`;
+}
 
 function findTrailer(videos) {
 
