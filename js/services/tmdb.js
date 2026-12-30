@@ -16,7 +16,15 @@ export async function tmdb(path, params = {}) {
     if (value !== undefined && value !== null && value !== "") url.searchParams.set(key, value);
   });
   if (!headers.Authorization) url.searchParams.set("api_key", CONFIG.TMDB_API_KEY);
-  const response = await fetch(url, { headers });
+  let response;
+  try {
+    response = await fetch(url, { headers });
+  } catch (error) {
+    if (error instanceof TypeError) {
+      throw new Error("Cannot reach TMDB. Check your internet connection and make sure api.themoviedb.org is not blocked by your network or browser.");
+    }
+    throw error;
+  }
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
     throw new Error(body.status_message || `TMDB request failed (${response.status})`);

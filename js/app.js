@@ -1,3 +1,493 @@
+import { tmdb, tmdbConfigured, imageUrl, titleOf, yearOf, mediaTypeOf } from "./services/tmdb.js";
+import { getSupabase } from "./services/supabase.js";
+import { getWatchlist, toggleSaved } from "./services/library.js";
+
+const $ = selector => document.querySelector(selector);
+const $$ = selector => [...document.querySelectorAll(selector)];
+const state = {
+  selected: null,
+  featured: null,
+  page: "home",
+  catalogType: "movie",
+  catalogPage: 1,
+  catalogTotalPages: 1,
+  catalogResults: [],
+  searchTerm: "",
+  user: null,
+  authMode: "signin"
+};
+let toastTimer;
+let catalogLoading = false;
+let catalogRequestId = 0;
+let genreRequestId = 0;
+
+const pageIds = {
+  home: "homePage",
+  movies: "catalogPage",
+  tv: "catalogPage",
+  search: "searchPage",
+  watchlist: "libraryPage",
+  ratings: "ratingsPage",
+  people: "peoplePage",
+  detail: "detailPage"
+};
+
+function escapeHtml(value = "") {
+  return String(value).replace(/[&<>"']/g, character => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[character]);
+}
+
+function yearText(item) {
+  return yearOf(item) || "Year unknown";
+}
+
+function toast(message) {
+  const element = $("#toast");
+  if (!element) return;
+  element.textContent = message;
+  element.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => element.classList.remove("show"), 3200);
+}
+
+function showError(container, error, prefix = "Unable to load titles.") {
+  if (!container) return;
+  const message = error instanceof Error ? error.message : String(error || prefix);
+  container.innerHTML = `<p class="empty-state" role="status">${escapeHtml(prefix)} ${escapeHtml(message)}</p>`;
+}
+
+function navigate(page, { updateHash = true } = {}) {
+  const pageId = pageIds[page] || pageIds.home;
+  state.page = pageIds[page] ? page : "home";
+  $$(".page").forEach(section => section.classList.toggle("active", section.id === pageId));
+  $$("[data-page]").forEach(link => {
+    const active = link.dataset.page === state.page ||
+      (state.page === "movies" && link.dataset.page === "movies") ||
+      (state.page === "tv" && link.dataset.page === "tv");
+    link.classList.toggle("active", active);
+  });
+  const labels = {
+    home: "OVERVIEW",
+    movies: "FILMS",
+    tv: "SERIES",
+    search: "SEARCH",
+    watchlist: "MY LIST",
+    ratings: "YOUR RATINGS",
+    people: "PEOPLE",
+    detail: "FEATURE"
+  };
+  const sectionLabel = $("#currentSection");
+  if (sectionLabel) sectionLabel.textContent = labels[state.page] || "OVERVIEW";
+  if (updateHash && location.hash !== `#${state.page}`) {
+    history.pushState(null, "", `#${state.page}`);
+  }
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function renderPosterCards(items = []) {
+  return items.filter(item => item && item.id && item.media_type !== "person")
+    .map(item => {
+      const type = mediaTypeOf(item);
+      const poster = imageUrl(item.poster_path);
+      const title = titleOf(item);
+      return `
+        <article class="poster-card" data-id="${Number(item.id)}" data-type="${type}" tabindex="0">
+          <div class="poster-wrap">
+            <img loading="lazy" src="${poster || "https://placehold.co/500x750/e2ddd1/777?text=No+Poster"}" alt="${escapeHtml(title)} poster">
+            <span class="poster-rating">★ ${Number(item.vote_average || 0).toFixed(1)}</span>
+            <button class="save-quick" type="button" aria-label="Save ${escapeHtml(title)}" title="Add to watchlist">♡</button>
+          </div>
+          <div class="poster-info">
+            <strong>${escapeHtml(title)}</strong>
+            <small>${escapeHtml(yearText(item))}${type === "tv" ? " · Series" : ""}</small>
+          </div>
+        </article>`;
+    }).join("");
+}
+
+function renderPeopleCards(items = []) {
+  return items.filter(person => person && person.id).map(person => `
+    <article class="poster-card person-card" data-person="${Number(person.id)}" tabindex="0">
+      <div class="poster-wrap">
+        <img loading="lazy" src="${imageUrl(person.profile_path, "w500") || "https://placehold.co/500x750/e2ddd1/777?text=No+Portrait"}" alt="${escapeHtml(person.name)}">
+      </div>
+      <div class="poster-info">
+        <strong>${escapeHtml(person.name)}</strong>
+        <small>${escapeHtml(person.known_for_department || "Filmmaker")}</small>
+      </div>
+    </article>`).join("");
+}
+
+function renderCollection(container, items, type) {
+  if (!container) return;
+  const markup = type === "people" ? renderPeopleCards(items) : renderPosterCards(items);
+  container.innerHTML = markup || `<p class="empty-state">No titles found in this collection.</p>`;
+}
+
+async function loadHome() {
+  const requests = [
+    { selector: "#trendingRow", path: "/trending/all/week" },
+    { selector: "#popularMovies", path: "/movie/popular" },
+    { selector: "#popularTv", path: "/tv/popular" }
+  ];
+  await Promise.all(requests.map(async request => {
+    const container = $(request.selector);
+    try {
+      const data = await tmdb(request.path, { language: "en-US" });
+      renderCollection(container, data.results || []);
+      if (request.path === "/trending/all/week" && data.results?.length) {
+        state.featured = data.results.find(item => item.backdrop_path) || data.results[0];
+        updateHero(state.featured);
+      }
+    } catch (error) {
+      showError(container, error, "Could not connect to TMDB.");
+    }
+  }));
+}
+
+function updateHero(item) {
+  if (!item) return;
+  const backdrop = imageUrl(item.backdrop_path, "original");
+  const title = titleOf(item);
+  const backdropElement = $("#heroBackdrop");
+  if (backdropElement && backdrop) backdropElement.style.backgroundImage = `url("${backdrop}")`;
+  if ($("#heroTitle")) $("#heroTitle").innerHTML = `${escapeHtml(title)}<br><em>on the big screen.</em>`;
+  if ($("#heroOverview")) $("#heroOverview").textContent = item.overview || "A story worth your time.";
+  if ($("#heroMeta")) $("#heroMeta").textContent = `${yearText(item)} · ★ ${Number(item.vote_average || 0).toFixed(1)} / 10`;
+  if ($("#heroTag")) $("#heroTag").textContent = mediaTypeOf(item) === "tv" ? "FEATURED SERIES" : "FEATURED FILM";
+}
+
+async function loadGenres() {
+  const select = $("#genreFilter");
+  if (!select) return;
+  const requestedType = state.catalogType;
+  const requestId = ++genreRequestId;
+  try {
+    const data = await tmdb(`/genre/${requestedType}/list`, { language: "en-US" });
+    if (requestId !== genreRequestId || requestedType !== state.catalogType) return;
+    select.innerHTML = `<option value="">All genres</option>${(data.genres || []).map(genre =>
+      `<option value="${Number(genre.id)}">${escapeHtml(genre.name)}</option>`
+    ).join("")}`;
+  } catch (error) {
+    if (requestId === genreRequestId && requestedType === state.catalogType) {
+      showError($("#catalogGrid"), error, "Could not load genres.");
+    }
+  }
+}
+
+async function loadCatalog({ append = false } = {}) {
+  if (append && catalogLoading) return;
+  const requestId = ++catalogRequestId;
+  catalogLoading = true;
+  const grid = $("#catalogGrid");
+  const button = $("#loadMore");
+  if (!append) {
+    state.catalogPage = 1;
+    state.catalogResults = [];
+    if (grid) grid.innerHTML = `<p class="loading-line">Loading collection…</p>`;
+  }
+  if (button) button.disabled = true;
+  const dateSort = state.catalogType === "tv" ? "first_air_date" : "primary_release_date";
+  const sortBy = $("#sortFilter")?.value || "popularity.desc";
+  const params = {
+    language: "en-US",
+    page: append ? state.catalogPage + 1 : 1,
+    sort_by: sortBy.replace("primary_release_date", dateSort),
+    with_genres: $("#genreFilter")?.value || undefined
+  };
+  try {
+    const data = await tmdb(`/discover/${state.catalogType}`, params);
+    if (requestId !== catalogRequestId) return;
+    state.catalogPage = data.page || params.page;
+    state.catalogTotalPages = data.total_pages || 1;
+    state.catalogResults = append ? [...state.catalogResults, ...(data.results || [])] : (data.results || []);
+    if (grid) grid.innerHTML = renderPosterCards(state.catalogResults) || `<p class="empty-state">No titles match these filters.</p>`;
+    const count = $("#resultCount");
+    if (count) count.textContent = `${Number(data.total_results || 0).toLocaleString()} TITLES`;
+    if (button) button.hidden = state.catalogPage >= state.catalogTotalPages;
+  } catch (error) {
+    if (requestId === catalogRequestId) showError(grid, error, "Could not load this collection.");
+  } finally {
+    if (requestId === catalogRequestId) {
+      catalogLoading = false;
+      if (button) button.disabled = false;
+    }
+  }
+}
+
+async function loadSearch(query) {
+  const grid = $("#searchGrid");
+  const description = $("#searchDescription");
+  state.searchTerm = query.trim();
+  if (!state.searchTerm) {
+    if (grid) grid.innerHTML = `<p class="empty-state">Enter a title, series, or person to begin.</p>`;
+    return;
+  }
+  if (description) description.textContent = `Results for “${state.searchTerm}”.`;
+  if (grid) grid.innerHTML = `<p class="loading-line">Searching the collection…</p>`;
+  try {
+    const data = await tmdb("/search/multi", { query: state.searchTerm, include_adult: false, language: "en-US" });
+    const results = (data.results || []).filter(item => item.media_type !== "person");
+    const people = (data.results || []).filter(item => item.media_type === "person");
+    if (grid) grid.innerHTML = renderPosterCards(results) + renderPeopleCards(people);
+    if (grid && !grid.innerHTML) grid.innerHTML = `<p class="empty-state">No matching films, series, or people found.</p>`;
+  } catch (error) {
+    showError(grid, error, "Search could not reach TMDB.");
+  }
+}
+
+async function loadPeople() {
+  const grid = $("#peopleGrid");
+  if (grid) grid.innerHTML = `<p class="loading-line">Discovering filmmakers…</p>`;
+  try {
+    const data = await tmdb("/person/popular", { language: "en-US" });
+    renderCollection(grid, data.results || [], "people");
+  } catch (error) {
+    showError(grid, error, "Could not load people.");
+  }
+}
+
+function openCatalog(page) {
+  state.catalogType = page === "tv" ? "tv" : "movie";
+  if ($("#catalogTitle")) {
+    $("#catalogTitle").innerHTML = `${state.catalogType === "tv" ? "Series" : "Movies"}<span class="accent">.</span>`;
+  }
+  if ($("#catalogDescription")) {
+    $("#catalogDescription").textContent = state.catalogType === "tv"
+      ? "Explore the series worth staying in for."
+      : "Explore the films everyone is talking about.";
+  }
+  return loadGenres().then(() => loadCatalog());
+}
+
+async function loadWatchlist() {
+  const grid = $("#libraryGrid");
+  if (!state.user) {
+    if (grid) grid.innerHTML = `<p class="empty-state">Sign in to keep your watchlist synced across devices.</p>`;
+    return;
+  }
+  if (grid) grid.innerHTML = `<p class="loading-line">Loading your saved titles…</p>`;
+  try {
+    const saved = await getWatchlist(state.user.id);
+    if (grid) grid.innerHTML = saved.length ? saved.map(item => renderPosterCards([{
+      ...item,
+      id: item.tmdb_id,
+      media_type: item.media_type,
+      release_date: item.release_date
+    }])).join("") : `<p class="empty-state">Your watchlist is ready for its first film.</p>`;
+  } catch (error) {
+    showError(grid, error, "Could not load your watchlist.");
+  }
+}
+
+async function saveItem(id, type, item) {
+  if (!state.user) {
+    $("#authDialog")?.showModal();
+    return;
+  }
+  try {
+    const saved = await toggleSaved(state.user.id, { ...item, id, media_type: type });
+    toast(saved ? "Added to your watchlist." : "Removed from your watchlist.");
+    if (state.page === "watchlist") await loadWatchlist();
+  } catch (error) {
+    toast(error instanceof Error ? error.message : "Could not update your watchlist.");
+  }
+}
+
+async function handleSession(user) {
+  state.user = user || null;
+  const name = user?.email ? user.email.split("@")[0] : "Guest viewer";
+  const initial = name.charAt(0).toUpperCase() || "G";
+  if ($("#profileName")) $("#profileName").textContent = name;
+  if ($("#profileStatus")) $("#profileStatus").textContent = user ? "Library synced" : "Sign in to sync your library";
+  if ($("#avatarInitial")) $("#avatarInitial").textContent = initial;
+  if ($("#topAuth")) $("#topAuth").textContent = initial;
+  if ($("#authButton")) {
+    $("#authButton").textContent = user ? "↙" : "↗";
+    $("#authButton").setAttribute("aria-label", user ? "Sign out" : "Sign in");
+  }
+  if (state.page === "watchlist") await loadWatchlist();
+}
+
+async function initializeAuth() {
+  const client = getSupabase();
+  if (!client) return;
+  const { data, error } = await client.auth.getSession();
+  if (error) console.error("Could not restore the Supabase session.", error);
+  await handleSession(data?.session?.user || null);
+  client.auth.onAuthStateChange((_event, session) => {
+    void handleSession(session?.user || null);
+  });
+}
+
+function setAuthMode(mode) {
+  state.authMode = mode;
+  const submit = $("#authSubmit");
+  const toggle = $("#toggleAuthMode");
+  const password = $("#authPassword");
+  if (submit) submit.innerHTML = mode === "signup" ? "Create account <span>↗</span>" : "Sign in <span>↗</span>";
+  if (toggle) toggle.textContent = mode === "signup" ? "Already have an account? Sign in" : "New here? Create an account";
+  if (password) password.autocomplete = mode === "signup" ? "new-password" : "current-password";
+}
+
+async function submitAuth(event) {
+  event.preventDefault();
+  const client = getSupabase();
+  const message = $("#authMessage");
+  const submit = $("#authSubmit");
+  if (!client) {
+    if (message) message.textContent = "Supabase is not configured in js/config.js.";
+    return;
+  }
+  if (message) message.textContent = "";
+  if (submit) submit.disabled = true;
+  try {
+    const credentials = { email: $("#authEmail").value.trim(), password: $("#authPassword").value };
+    const result = state.authMode === "signup"
+      ? await client.auth.signUp(credentials)
+      : await client.auth.signInWithPassword(credentials);
+    if (result.error) throw result.error;
+    if (state.authMode === "signup" && !result.data.session) {
+      if (message) message.textContent = "Check your email to confirm your account.";
+    } else {
+      $("#authDialog")?.close();
+      toast(state.authMode === "signup" ? "Account created." : "Signed in.");
+    }
+  } catch (error) {
+    if (message) message.textContent = error instanceof Error ? error.message : "Authentication failed.";
+  } finally {
+    if (submit) submit.disabled = false;
+  }
+}
+
+function openAuth() {
+  if (state.user) {
+    const client = getSupabase();
+    if (client) void client.auth.signOut().then(({ error }) => {
+      if (error) toast(error.message);
+    });
+    return;
+  }
+  $("#authDialog")?.showModal();
+}
+
+function bindEvents() {
+  document.addEventListener("click", event => {
+    const link = event.target.closest("[data-page]");
+    if (link) {
+      event.preventDefault();
+      const page = link.dataset.page;
+      navigate(page);
+      if (page === "movies" || page === "tv") {
+        void openCatalog(page);
+      } else if (page === "watchlist") {
+        void loadWatchlist();
+      } else if (page === "people") {
+        void loadPeople();
+      }
+      return;
+    }
+    const saveButton = event.target.closest(".save-quick");
+    if (saveButton) {
+      event.preventDefault();
+      event.stopPropagation();
+      const card = saveButton.closest("[data-id]");
+      if (card) void saveItem(Number(card.dataset.id), card.dataset.type || "movie", {
+        id: Number(card.dataset.id),
+        title: card.querySelector(".poster-info strong")?.textContent || "",
+        poster_path: card.querySelector("img")?.src?.split("/w500").pop() || null,
+        media_type: card.dataset.type
+      });
+      return;
+    }
+    const person = event.target.closest("[data-person]");
+    if (person) {
+      void openPerson(Number(person.dataset.person));
+      return;
+    }
+    const card = event.target.closest(".poster-card[data-id]");
+    if (card) void openDetails(Number(card.dataset.id), card.dataset.type || "movie");
+  });
+  document.addEventListener("keydown", event => {
+    if ((event.key === "Enter" || event.key === " ") && event.target.matches(".poster-card[tabindex]")) {
+      event.preventDefault();
+      event.target.click();
+    }
+  });
+  $("#searchForm")?.addEventListener("submit", event => {
+    event.preventDefault();
+    navigate("search");
+    void loadSearch($("#searchInput")?.value || "");
+  });
+  $("#genreFilter")?.addEventListener("change", () => void loadCatalog());
+  $("#sortFilter")?.addEventListener("change", () => void loadCatalog());
+  $("#loadMore")?.addEventListener("click", () => void loadCatalog({ append: true }));
+  $("#heroDetails")?.addEventListener("click", () => {
+    if (state.featured) void openDetails(state.featured.id, mediaTypeOf(state.featured));
+  });
+  $("#heroWatchlist")?.addEventListener("click", () => {
+    if (state.featured) void saveItem(state.featured.id, mediaTypeOf(state.featured), state.featured);
+  });
+  $("#authButton")?.addEventListener("click", openAuth);
+  $("#topAuth")?.addEventListener("click", openAuth);
+  $("#authForm")?.addEventListener("submit", submitAuth);
+  $("#toggleAuthMode")?.addEventListener("click", () => setAuthMode(state.authMode === "signup" ? "signin" : "signup"));
+  $("#closeDetail")?.addEventListener("click", () => $("#detailDialog")?.close());
+  window.addEventListener("popstate", () => {
+    const page = location.hash.slice(1);
+    navigate(pageIds[page] ? page : "home", { updateHash: false });
+  });
+}
+
+function observeEditorialElements(root = document) {
+  const elements = root.querySelectorAll(".reveal");
+  if (!("IntersectionObserver" in window)) {
+    elements.forEach(element => element.classList.add("is-visible"));
+    return;
+  }
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add("is-visible");
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.1 });
+  elements.forEach(element => observer.observe(element));
+}
+
+function initializeApp() {
+  bindEvents();
+  const initialPage = pageIds[location.hash.slice(1)] ? location.hash.slice(1) : "home";
+  navigate(initialPage, { updateHash: false });
+  if (!tmdbConfigured()) {
+    const error = new Error("Add your TMDB API Read Access Token in js/config.js.");
+    if (initialPage === "home") {
+      ["#trendingRow", "#popularMovies", "#popularTv"].forEach(selector => showError($(selector), error, "TMDB is not configured."));
+    } else if (initialPage === "movies" || initialPage === "tv") {
+      showError($("#catalogGrid"), error, "TMDB is not configured.");
+    } else if (initialPage === "people") {
+      showError($("#peopleGrid"), error, "TMDB is not configured.");
+    }
+  } else if (initialPage === "home") {
+    void loadHome();
+  } else if (initialPage === "movies" || initialPage === "tv") {
+    void openCatalog(initialPage);
+  } else if (initialPage === "people") {
+    void loadPeople();
+  } else if (initialPage === "search") {
+    void loadSearch($("#searchInput")?.value || "");
+  }
+  void initializeAuth();
+}
+
+document.addEventListener("DOMContentLoaded", initializeApp, { once: true });
+
 /* ==========================================
    FRAME — COMPLETE MOVIE / SERIES DETAILS
 ========================================== */
@@ -963,7 +1453,7 @@ async function openPerson(id) {
 
     `;
 
-
+    navigate("detail");
     observeEditorialElements($("#detailContent"));
 
     window.scrollTo({
