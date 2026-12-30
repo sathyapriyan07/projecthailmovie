@@ -159,6 +159,8 @@ function updateHero(item) {
   if (backdropElement && backdrop) backdropElement.style.backgroundImage = `url("${backdrop}")`;
   const posterElement = $("#heroPoster");
   const poster = imageUrl(item.poster_path);
+  const artwork = $("#heroArtwork");
+  if (artwork) artwork.hidden = !poster;
   if (posterElement) {
     posterElement.hidden = !poster;
     if (poster) {
