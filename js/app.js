@@ -1,6 +1,7 @@
 import { tmdb, tmdbConfigured, imageUrl, titleOf, yearOf, mediaTypeOf } from "./services/tmdb.js";
 import { getSupabase } from "./services/supabase.js";
 import { getWatchlist, toggleSaved } from "./services/library.js";
+import { mountFlexCarousel } from "./components/flex-carousel.js";
 
 const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
@@ -126,8 +127,18 @@ function renderPeopleCards(items = []) {
 
 function renderCollection(container, items, type) {
   if (!container) return;
-  const markup = type === "people" ? renderPeopleCards(items) : renderPosterCards(items);
-  container.innerHTML = markup || `<p class="empty-state">No titles found in this collection.</p>`;
+  if (type === "people") {
+    container.innerHTML = renderPeopleCards(items) || `<p class="empty-state">No people found in this collection.</p>`;
+    return;
+  }
+  mountFlexCarousel(container, renderPosterCards(items), {
+    label: container.id === "trendingRow"
+      ? "Trending films and series"
+      : container.id === "popularTv"
+        ? "Popular television series"
+        : "Popular films",
+    onSelect: card => void openDetails(Number(card.dataset.id), card.dataset.type || "movie")
+  });
 }
 
 async function loadHome() {
