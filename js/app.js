@@ -72,7 +72,12 @@ function navigate(page, { updateHash = true } = {}) {
       (state.page === "movies" && link.dataset.page === "movies") ||
       (state.page === "tv" && link.dataset.page === "tv");
     link.classList.toggle("active", active);
+    if (active) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
   });
+  const mobileTabs = $$(".mobile-nav [data-page]");
+  const activeTab = mobileTabs.findIndex(link => link.dataset.page === state.page);
+  $(".mobile-nav")?.style.setProperty("--active-index", String(Math.max(0, activeTab)));
   const labels = {
     home: "OVERVIEW",
     movies: "FILMS",
