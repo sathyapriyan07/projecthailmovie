@@ -1,5 +1,5 @@
 /* ==========================================
-   FRAME — EDITORIAL CINEMA DESIGN SYSTEM
+   FRAME — CINEMATIC DESIGN SYSTEM
 ========================================== */
 
 :root {
@@ -16,10 +16,10 @@
   --accent: #d8ff3e;
   --red: #e05c4b;
 
-  --sans: "DM Sans", sans-serif;
-  --display: "Manrope", sans-serif;
-  --editorial: "Playfair Display", serif;
-  --mono: "DM Mono", monospace;
+  --sans: "Be Vietnam Pro", sans-serif;
+  --display: var(--sans);
+  --editorial: var(--sans);
+  --mono: var(--sans);
 }
 
 
@@ -349,49 +349,6 @@ button {
 
 .page.active {
   display: block;
-}
-
-
-/* ==========================================
-   EDITORIAL TICKER
-========================================== */
-
-.editorial-ticker {
-  overflow: hidden;
-  border-bottom: 1px solid var(--line);
-  padding: 12px 0;
-  margin: 0 -48px;
-}
-
-.ticker-track {
-  width: max-content;
-  display: flex;
-  align-items: center;
-  gap: 35px;
-  animation: tickerMove 30s linear infinite;
-}
-
-.ticker-track span {
-  font: 9px var(--mono);
-  letter-spacing: .18em;
-  color: #777b82;
-  white-space: nowrap;
-}
-
-.ticker-track i {
-  color: var(--accent);
-  font-style: normal;
-  font-size: 13px;
-}
-
-@keyframes tickerMove {
-  from {
-    transform: translateX(0);
-  }
-
-  to {
-    transform: translateX(-50%);
-  }
 }
 
 
@@ -1634,13 +1591,6 @@ button {
   }
 
 
-  /* TICKER */
-
-  .editorial-ticker {
-    margin: 0 -17px;
-  }
-
-
   /* HOME HERO */
 
   .hero {
@@ -1989,8 +1939,6 @@ select:focus-visible {
   --dim: #6d6a64;
   --accent: #c94d3b;
   --red: #c94d3b;
-  --display: "Oswald", Impact, sans-serif;
-  --editorial: "Playfair Display", Georgia, serif;
 }
 
 body {
@@ -2112,19 +2060,6 @@ body {
   color: #f4ede3;
 }
 
-.editorial-ticker {
-  background: #0e0e0c;
-  border-color: var(--line);
-}
-
-.ticker-track span {
-  color: #b1aca1;
-}
-
-.ticker-track i {
-  color: var(--accent);
-}
-
 .hero {
   min-height: 530px;
   height: min(680px, 72vh);
@@ -2169,12 +2104,9 @@ body {
 
 .hero-edition {
   color: #f06c57;
-  font-size: 9px;
-  letter-spacing: .19em;
-}
-
-.hero-edition span {
-  color: rgba(242, 237, 226, .65);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .08em;
 }
 
 .hero .eyebrow {
@@ -2189,23 +2121,24 @@ body {
 .hero-kicker {
   color: #d3cec4;
   font-size: 9px;
-  letter-spacing: .22em;
+  letter-spacing: .04em;
 }
 
 .hero h1 {
   max-width: 670px;
   color: #f5f0e8;
-  font: 500 clamp(62px, 8vw, 112px)/.87 var(--display);
-  letter-spacing: -.035em;
-  text-transform: uppercase;
+  font: 600 clamp(48px, 6.5vw, 86px)/1.04 var(--display);
+  letter-spacing: -.03em;
+  text-transform: none;
 }
 
 .hero h1 em {
   display: inline-block;
-  margin-top: .08em;
+  margin-top: .04em;
   color: #e56b55;
-  font: italic 500 .67em/1.03 var(--editorial);
-  letter-spacing: -.06em;
+  font: 500 .78em/1.08 var(--display);
+  font-style: normal;
+  letter-spacing: -.03em;
   text-transform: none;
 }
 
@@ -2219,10 +2152,10 @@ body {
 .ghost-btn,
 .outline-btn {
   border-radius: 0;
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 600;
-  letter-spacing: .12em;
-  text-transform: uppercase;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .primary-btn {
@@ -2334,8 +2267,8 @@ body {
 .section-heading h2,
 .detail-section-heading h2 {
   color: #f1ece2;
-  font: 500 clamp(31px, 3.4vw, 45px)/1.08 var(--editorial);
-  letter-spacing: -.045em;
+  font: 600 clamp(28px, 3vw, 40px)/1.12 var(--display);
+  letter-spacing: -.025em;
 }
 
 .section-heading .accent,
@@ -2420,14 +2353,14 @@ body {
 
 .page-intro h1 {
   color: #f3eee5;
-  font: 500 clamp(64px, 8vw, 104px)/.94 var(--display);
-  letter-spacing: -.035em;
-  text-transform: uppercase;
+  font: 600 clamp(48px, 6vw, 78px)/1.04 var(--display);
+  letter-spacing: -.03em;
+  text-transform: none;
 }
 
 .page-intro p {
   color: #bcb6ac;
-  font: 16px/1.65 var(--editorial);
+  font: 16px/1.65 var(--sans);
 }
 
 .filter-bar {
@@ -2512,13 +2445,14 @@ body {
 .person-information h1 {
   color: #f6f0e7;
   font-family: var(--display);
-  font-weight: 500;
-  letter-spacing: -.035em;
-  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: -.025em;
+  text-transform: none;
 }
 
 .movie-detail-tagline {
   color: #e56b55;
+  font-style: normal;
 }
 
 .movie-detail-meta,

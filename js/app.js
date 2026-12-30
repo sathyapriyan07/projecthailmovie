@@ -646,7 +646,7 @@ function renderDetailPage(data, type) {
         <div class="movie-detail-information">
 
           <div class="eyebrow muted">
-            FRAME ORIGINAL COLLECTION
+            TITLE INFORMATION
             <span> / ${isMovie ? "FILM" : "SERIES"}</span>
           </div>
 
