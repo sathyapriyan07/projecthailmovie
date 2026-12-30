@@ -1457,6 +1457,15 @@ async function openPerson(id) {
       }
     );
 
+    const portraitImage =
+      imageUrl(person.profile_path, "h632") ||
+      "https://placehold.co/400x600/171a20/777?text=No+Image";
+    const alternatePortrait = person.images?.profiles?.find(profile =>
+      profile.file_path && profile.file_path !== person.profile_path
+    );
+    const backImage = alternatePortrait
+      ? imageUrl(alternatePortrait.file_path, "h632")
+      : "";
 
     const credits =
       person.combined_credits?.cast || [];
@@ -1477,13 +1486,39 @@ async function openPerson(id) {
 
         <div class="person-profile">
 
-          <img
-            src="${
-              imageUrl(person.profile_path, "h632") ||
-              "https://placehold.co/400x600/171a20/777?text=No+Image"
-            }"
-            alt="${escapeHtml(person.name)}"
-          >
+          <div class="person-lanyard-hang">
+            <span class="person-lanyard-strap" aria-hidden="true"></span>
+            <span class="person-lanyard-ring" aria-hidden="true"></span>
+            <span class="person-lanyard-clip" aria-hidden="true"></span>
+
+            <button
+              class="person-lanyard-card"
+              id="personPortraitCard"
+              type="button"
+              aria-label="Flip ${escapeHtml(person.name)}'s portrait card"
+              aria-pressed="false"
+            >
+              <span class="person-lanyard-face person-lanyard-face--front">
+                <img
+                  src="${escapeHtml(portraitImage)}"
+                  alt=""
+                >
+              </span>
+              <span class="person-lanyard-face person-lanyard-face--back">
+                ${
+                  backImage
+                    ? `<img src="${escapeHtml(backImage)}" alt="">`
+                    : `
+                      <span class="person-lanyard-back-copy">
+                        <span class="person-lanyard-brand">FRAME</span>
+                        <strong>${escapeHtml(person.name)}</strong>
+                        <small>${escapeHtml(person.known_for_department || "Artist")}</small>
+                      </span>
+                    `
+                }
+              </span>
+            </button>
+          </div>
 
         </div>
 
@@ -1595,6 +1630,12 @@ async function openPerson(id) {
       </section>
 
     `;
+
+    const portraitCard = $("#personPortraitCard");
+    portraitCard?.addEventListener("click", () => {
+      const isFlipped = portraitCard.classList.toggle("is-flipped");
+      portraitCard.setAttribute("aria-pressed", String(isFlipped));
+    });
 
     navigate("detail");
     observeEditorialElements($("#detailContent"));
