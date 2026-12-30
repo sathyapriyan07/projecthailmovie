@@ -559,11 +559,6 @@ function renderDetailPage(data, type) {
 
   const backdrop = imageUrl(data.backdrop_path || data.poster_path, "original");
 
-  const posterImage = imageUrl(
-    data.poster_path,
-    "w500"
-  );
-
   const releaseDate = isMovie
     ? data.release_date
     : data.first_air_date;
@@ -627,18 +622,6 @@ function renderDetailPage(data, type) {
             ? `<img class="movie-detail-backdrop" src="${escapeHtml(backdrop)}" alt="" aria-hidden="true">`
             : `<div class="movie-detail-backdrop movie-detail-backdrop--empty" aria-hidden="true"></div>`
         }
-
-        <div class="movie-detail-poster">
-
-          <img
-            src="${posterImage || "https://placehold.co/500x750/171a20/777?text=No+Poster"}"
-            alt="${escapeHtml(title)} poster"
-          >
-
-          <div class="poster-detail-rating">
-            ★ ${rating}
-          </div>
-        </div>
       </div>
 
       <div class="movie-detail-inner">
