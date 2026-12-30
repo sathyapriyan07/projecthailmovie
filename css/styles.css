@@ -2,6 +2,15 @@
    FRAME — CINEMATIC DESIGN SYSTEM
 ========================================== */
 
+@font-face {
+  font-family: "Mona Sans";
+  src: url("../assets/fonts/mona-sans.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 200 900;
+  font-stretch: 75% 125%;
+  font-display: swap;
+}
+
 :root {
   --bg: #090a0d;
   --panel: #111318;
@@ -16,7 +25,7 @@
   --accent: #d8ff3e;
   --red: #e05c4b;
 
-  --sans: "Be Vietnam Pro", sans-serif;
+  --sans: "Mona Sans", sans-serif;
   --display: var(--sans);
   --editorial: var(--sans);
   --mono: var(--sans);
@@ -2986,5 +2995,273 @@ body {
 }
 
 :root[data-theme="light"] .flex-carousel:focus-visible .flex-carousel__viewport {
+  outline-color: var(--accent);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #000000;
+  --panel: #000000;
+  --panel2: #000000;
+  --line: rgba(255, 255, 255, .12);
+  --text: #f5f5f5;
+  --muted: #a1a1aa;
+  --dim: #71717a;
+}
+
+:root[data-theme="dark"] body {
+  background: #000000;
+  color: var(--text);
+}
+
+:root[data-theme="dark"] .sidebar,
+:root[data-theme="dark"] .search-box,
+:root[data-theme="dark"] .theme-toggle,
+:root[data-theme="dark"] .avatar,
+:root[data-theme="dark"] .top-avatar,
+:root[data-theme="dark"] .poster-wrap,
+:root[data-theme="dark"] .cast-image,
+:root[data-theme="dark"] .person-profile,
+:root[data-theme="dark"] .filter-bar select,
+:root[data-theme="dark"] .modal,
+:root[data-theme="dark"] .detail-modal,
+:root[data-theme="dark"] .auth-form input,
+:root[data-theme="dark"] .movie-detail-hero,
+:root[data-theme="dark"] .crew-group,
+:root[data-theme="dark"] .production-item,
+:root[data-theme="dark"] .crew-avatar,
+:root[data-theme="dark"] .trailer-container,
+:root[data-theme="dark"] .mobile-nav {
+  background: #000000;
+}
+
+:root[data-theme="dark"] .sidebar {
+  border-color: var(--line);
+}
+
+:root[data-theme="dark"] .brand {
+  color: #f5f5f5;
+}
+
+:root[data-theme="dark"] .nav-label {
+  color: #85858d;
+}
+
+:root[data-theme="dark"] .nav-link {
+  color: #b0b0b8;
+}
+
+:root[data-theme="dark"] .nav-link:hover,
+:root[data-theme="dark"] .nav-link.active {
+  background: #080808;
+  color: #f5f5f5;
+}
+
+:root[data-theme="dark"] .sidebar-note,
+:root[data-theme="dark"] .profile-mini small,
+:root[data-theme="dark"] .icon-btn {
+  color: #85858d;
+}
+
+:root[data-theme="dark"] .topbar,
+:root[data-theme="dark"] .crew-group,
+:root[data-theme="dark"] .production-item,
+:root[data-theme="dark"] .trailer-container,
+:root[data-theme="dark"] .company-item {
+  border-color: var(--line);
+}
+
+:root[data-theme="dark"] .editorial-nav a {
+  color: #a1a1aa;
+}
+
+:root[data-theme="dark"] .breadcrumb {
+  color: #85858d;
+}
+
+:root[data-theme="dark"] .breadcrumb b {
+  color: #3a3a40;
+}
+
+:root[data-theme="dark"] .breadcrumb strong {
+  color: #d4d4d8;
+}
+
+:root[data-theme="dark"] .search-box {
+  color: #a1a1aa;
+}
+
+:root[data-theme="dark"] .search-box input {
+  color: #f5f5f5;
+}
+
+:root[data-theme="dark"] .search-box input::placeholder,
+:root[data-theme="dark"] .search-box kbd {
+  color: #85858d;
+}
+
+:root[data-theme="dark"] .search-box kbd {
+  border-color: #303036;
+}
+
+:root[data-theme="dark"] .hero {
+  background: #000000;
+}
+
+:root[data-theme="dark"] .hero-shade {
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, .98) 0%, rgba(0, 0, 0, .78) 44%, rgba(0, 0, 0, .22) 100%),
+    linear-gradient(0deg, #000000 0%, rgba(0, 0, 0, .08) 65%);
+}
+
+:root[data-theme="dark"] .hero::after {
+  display: none;
+}
+
+:root[data-theme="dark"] .hero h1 {
+  color: #f5f5f5;
+}
+
+:root[data-theme="dark"] .hero-overview {
+  color: #c4c4ca;
+}
+
+:root[data-theme="dark"] .hero-index {
+  color: #f5f5f5;
+}
+
+:root[data-theme="dark"] .ghost-btn,
+:root[data-theme="dark"] .outline-btn {
+  background: rgba(0, 0, 0, .72);
+  border-color: rgba(255, 255, 255, .28);
+  color: #f5f5f5;
+}
+
+:root[data-theme="dark"] .section-heading h2,
+:root[data-theme="dark"] .detail-section-heading h2,
+:root[data-theme="dark"] .poster-info strong,
+:root[data-theme="dark"] .page-intro h1,
+:root[data-theme="dark"] .movie-detail-title,
+:root[data-theme="dark"] .person-information h1,
+:root[data-theme="dark"] .detail-information-strip strong,
+:root[data-theme="dark"] .production-item strong,
+:root[data-theme="dark"] .cast-info strong,
+:root[data-theme="dark"] .crew-person strong {
+  color: #f5f5f5;
+}
+
+:root[data-theme="dark"] .text-link,
+:root[data-theme="dark"] .page-intro p,
+:root[data-theme="dark"] .movie-detail-meta,
+:root[data-theme="dark"] .movie-detail-overview p,
+:root[data-theme="dark"] .company-item,
+:root[data-theme="dark"] .person-information h3,
+:root[data-theme="dark"] .person-information p {
+  color: #c4c4ca;
+}
+
+:root[data-theme="dark"] .poster-row {
+  scrollbar-color: #333338 transparent;
+}
+
+:root[data-theme="dark"] .poster-rating,
+:root[data-theme="dark"] .save-quick {
+  background: rgba(0, 0, 0, .9);
+  color: #f5f5f5;
+}
+
+:root[data-theme="dark"] .poster-grid .poster-wrap {
+  border-color: var(--line);
+}
+
+:root[data-theme="dark"] .filter-bar select {
+  color: #e4e4e7;
+  border-color: var(--line);
+}
+
+:root[data-theme="dark"] .footer {
+  color: #85858d;
+  border-color: var(--line);
+}
+
+:root[data-theme="dark"] .modal,
+:root[data-theme="dark"] .detail-modal {
+  color: #f5f5f5;
+  border-color: #28282d;
+}
+
+:root[data-theme="dark"] .modal-copy,
+:root[data-theme="dark"] .auth-form label {
+  color: #b4b4bc;
+}
+
+:root[data-theme="dark"] .auth-form input {
+  color: #f5f5f5;
+  border-color: #303036;
+}
+
+:root[data-theme="dark"] .modal-close button,
+:root[data-theme="dark"] .detail-close {
+  color: #b4b4bc;
+}
+
+:root[data-theme="dark"] .movie-detail-artwork::after {
+  background: linear-gradient(to bottom, transparent, rgba(0, 0, 0, .5) 52%, #000000);
+}
+
+:root[data-theme="dark"] .detail-genre {
+  border-color: rgba(255, 255, 255, .25);
+  color: #e4e4e7;
+}
+
+:root[data-theme="dark"] .detail-information-strip small,
+:root[data-theme="dark"] .production-item small,
+:root[data-theme="dark"] .cast-info small,
+:root[data-theme="dark"] .crew-person small,
+:root[data-theme="dark"] .crew-empty,
+:root[data-theme="dark"] .person-meta {
+  color: #a1a1aa;
+}
+
+:root[data-theme="dark"] .crew-group-title {
+  border-color: var(--line);
+}
+
+:root[data-theme="dark"] .toast {
+  color: #ffffff;
+}
+
+:root[data-theme="dark"] .mobile-nav {
+  background: rgba(0, 0, 0, .96);
+  border-color: var(--line);
+}
+
+:root[data-theme="dark"] .mobile-nav a {
+  color: #a1a1aa;
+}
+
+:root[data-theme="dark"] .mobile-nav a.active {
+  color: var(--accent);
+}
+
+:root[data-theme="dark"] .flex-carousel {
+  color: #f5f5f5;
+}
+
+:root[data-theme="dark"] .flex-carousel__arrow {
+  border-color: rgba(255, 255, 255, .24);
+  color: var(--accent);
+}
+
+:root[data-theme="dark"] .flex-carousel__title {
+  color: #f5f5f5;
+}
+
+:root[data-theme="dark"] .flex-carousel__title small,
+:root[data-theme="dark"] .flex-carousel__count {
+  color: #a1a1aa;
+}
+
+:root[data-theme="dark"] .flex-carousel:focus-visible .flex-carousel__viewport {
   outline-color: var(--accent);
 }

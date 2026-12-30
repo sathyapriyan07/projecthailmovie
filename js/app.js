@@ -501,7 +501,7 @@ function initializeTheme() {
       if (icon) icon.textContent = isLight ? "☾" : "☼";
     }
     const themeColor = $('meta[name="theme-color"]');
-    if (themeColor) themeColor.content = isLight ? "#ffffff" : "#090908";
+    if (themeColor) themeColor.content = isLight ? "#ffffff" : "#000000";
   };
 
   applyTheme(document.documentElement.dataset.theme);
