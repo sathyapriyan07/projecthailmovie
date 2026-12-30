@@ -557,10 +557,7 @@ function renderDetailPage(data, type) {
 
   const title = titleOf(data);
 
-  const backdrop = imageUrl(
-    data.backdrop_path || data.poster_path,
-    "original"
-  );
+  const backdrop = imageUrl(data.backdrop_path || data.poster_path, "original");
 
   const posterImage = imageUrl(
     data.poster_path,
@@ -622,14 +619,14 @@ function renderDetailPage(data, type) {
 
     <!-- DETAIL HERO -->
 
-    <section
-      class="movie-detail-hero"
-      style="--detail-backdrop: url('${backdrop}')"
-    >
+    <section class="movie-detail-hero">
 
-      <div class="movie-detail-overlay"></div>
-
-      <div class="movie-detail-inner">
+      <div class="movie-detail-artwork">
+        ${
+          backdrop
+            ? `<img class="movie-detail-backdrop" src="${escapeHtml(backdrop)}" alt="" aria-hidden="true">`
+            : `<div class="movie-detail-backdrop movie-detail-backdrop--empty" aria-hidden="true"></div>`
+        }
 
         <div class="movie-detail-poster">
 
@@ -641,9 +638,10 @@ function renderDetailPage(data, type) {
           <div class="poster-detail-rating">
             ★ ${rating}
           </div>
-
         </div>
+      </div>
 
+      <div class="movie-detail-inner">
 
         <div class="movie-detail-information">
 

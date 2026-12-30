@@ -948,57 +948,58 @@ button {
 
 .movie-detail-hero {
   position: relative;
-  min-height: 570px;
   margin: 28px -48px 0;
-  background-color: #111318;
-  background-image: var(--detail-backdrop);
-  background-size: cover;
-  background-position: center 35%;
+  background-color: #090908;
   overflow: hidden;
   display: flex;
+  flex-direction: column;
   align-items: center;
 }
 
-.movie-detail-overlay {
-  position: absolute;
-  inset: 0;
+.movie-detail-backdrop {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #111318;
+}
 
-  background:
-    linear-gradient(
-      90deg,
-      rgba(9,10,13,.99) 0%,
-      rgba(9,10,13,.88) 35%,
-      rgba(9,10,13,.48) 70%,
-      rgba(9,10,13,.5) 100%
-    ),
-    linear-gradient(
-      0deg,
-      #090a0d 0%,
-      transparent 50%
-    );
+.movie-detail-backdrop--empty {
+  aspect-ratio: 16 / 9;
+}
+
+.movie-detail-artwork {
+  position: relative;
+  width: 100%;
+}
+
+.movie-detail-overlay {
+  display: none;
 }
 
 .movie-detail-inner {
   position: relative;
   z-index: 1;
   width: 100%;
-  padding: 65px 48px;
-
+  max-width: 1080px;
+  padding: 52px 48px 36px;
   display: grid;
-  grid-template-columns: 245px minmax(0, 650px);
-
-  align-items: center;
-  gap: 50px;
+  justify-items: center;
+  gap: 30px;
+  text-align: center;
 }
 
 .movie-detail-poster {
-  position: relative;
-  width: 100%;
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  right: clamp(20px, 5vw, 72px);
+  width: clamp(150px, 17vw, 220px);
   aspect-ratio: 2/3;
   border-radius: 5px;
   overflow: hidden;
   background: #171a20;
   box-shadow: 0 25px 65px #0009;
+  transform: translateY(-50%);
 }
 
 .movie-detail-poster img {
@@ -1020,6 +1021,10 @@ button {
 }
 
 .movie-detail-information {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
   max-width: 680px;
 }
 
@@ -1040,6 +1045,7 @@ button {
 .movie-detail-meta {
   display: flex;
   align-items: center;
+  justify-content: center;
   flex-wrap: wrap;
   gap: 11px;
   color: #d0d1d4;
@@ -1058,6 +1064,7 @@ button {
 
 .movie-detail-genres {
   display: flex;
+  justify-content: center;
   flex-wrap: wrap;
   gap: 7px;
   margin: 20px 0;
@@ -1079,6 +1086,7 @@ button {
 
 .movie-detail-actions {
   display: flex;
+  justify-content: center;
   gap: 10px;
   flex-wrap: wrap;
   margin: 23px 0;
@@ -1096,12 +1104,12 @@ button {
 }
 
 .detail-bottom-label {
-  position: absolute;
-  bottom: 20px;
-  right: 48px;
+  width: 100%;
+  padding: 0 20px 20px;
   color: #ffffff6e;
   font: 9px var(--mono);
   letter-spacing: .15em;
+  text-align: center;
 }
 
 
@@ -1508,11 +1516,6 @@ button {
 
 @media (max-width: 1000px) {
 
-  .movie-detail-inner {
-    grid-template-columns: 190px minmax(0, 1fr);
-    gap: 30px;
-  }
-
   .cast-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
@@ -1784,30 +1787,14 @@ button {
 
   .movie-detail-hero {
     margin: 17px -17px 0;
-    min-height: auto;
-    background-position: center;
-  }
-
-  .movie-detail-overlay {
-    background:
-      linear-gradient(
-        0deg,
-        #090a0d 0%,
-        rgba(9,10,13,.96) 40%,
-        rgba(9,10,13,.48) 100%
-      );
   }
 
   .movie-detail-inner {
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
-    padding: 45px 20px 35px;
+    align-items: center;
+    padding: 36px 20px 30px;
     gap: 25px;
-  }
-
-  .movie-detail-poster {
-    width: 145px;
   }
 
   .movie-detail-title {
@@ -1826,6 +1813,11 @@ button {
 
   .movie-detail-overview p {
     font-size: 12px;
+  }
+
+  .movie-detail-poster {
+    right: 17px;
+    width: clamp(88px, 25vw, 125px);
   }
 
   .detail-bottom-label {
@@ -1935,10 +1927,6 @@ button {
 
   .movie-detail-title {
     font-size: 37px;
-  }
-
-  .movie-detail-poster {
-    width: 125px;
   }
 
   .cast-grid {
