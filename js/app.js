@@ -1,3 +1,294 @@
+import {
+  tmdb,
+  imageUrl,
+  titleOf,
+  yearOf,
+  mediaTypeOf
+} from "./services/tmdb.js";
+
+const $ = selector => document.querySelector(selector);
+const state = {
+  catalogType: "movie",
+  catalogPage: 1,
+  catalogLoading: false,
+  selected: null
+};
+
+function escapeHtml(value = "") {
+  return String(value).replace(/[&<>"']/g, character => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[character]);
+}
+
+function yearText(item) {
+  return yearOf(item) || "Release date TBA";
+}
+
+function toast(message) {
+  const element = $("#toast");
+  if (!element) return;
+  element.textContent = message;
+  element.classList.add("show");
+  window.clearTimeout(toast.timeout);
+  toast.timeout = window.setTimeout(() => element.classList.remove("show"), 4000);
+}
+
+function observeEditorialElements() {}
+
+function navigate(page) {
+  const pageIds = {
+    home: "homePage",
+    movies: "catalogPage",
+    tv: "catalogPage",
+    search: "searchPage",
+    watchlist: "libraryPage",
+    detail: "detailPage",
+    people: "peoplePage",
+    ratings: "ratingsPage"
+  };
+  const pageId = pageIds[page] || pageIds.home;
+  document.querySelectorAll(".page").forEach(element => {
+    element.classList.toggle("active", element.id === pageId);
+  });
+  document.querySelectorAll("[data-page]").forEach(element => {
+    element.classList.toggle("active", element.dataset.page === page);
+  });
+  const sectionName = $("#currentSection");
+  if (sectionName) sectionName.textContent = page.toUpperCase();
+  if (page === "movies" || page === "tv") {
+    state.catalogType = page === "tv" ? "tv" : "movie";
+    state.catalogPage = 1;
+    loadCatalog(true);
+  } else if (page === "people") {
+    loadPeople();
+  } else if (page === "watchlist") {
+    renderWatchlist();
+  }
+  if (page === "home") window.location.hash = "home";
+  else window.location.hash = page;
+}
+
+function renderPoster(item) {
+  const type = mediaTypeOf(item);
+  return `
+    <article class="poster-card" data-id="${item.id}" data-type="${type}">
+      <div class="poster-wrap">
+        <img loading="lazy"
+          src="${imageUrl(item.poster_path, "w500") || "https://placehold.co/500x750/171a20/777?text=No+Poster"}"
+          alt="${escapeHtml(titleOf(item))}">
+        <span class="poster-rating">★ ${Number(item.vote_average || 0).toFixed(1)}</span>
+      </div>
+      <div class="poster-info">
+        <strong>${escapeHtml(titleOf(item))}</strong>
+        <small>${escapeHtml(yearText(item))}</small>
+      </div>
+    </article>`;
+}
+
+function renderPeople(items) {
+  return items.map(person => `
+    <article class="poster-card" data-person="${person.id}">
+      <div class="poster-wrap">
+        <img loading="lazy"
+          src="${imageUrl(person.profile_path, "w500") || "https://placehold.co/500x750/171a20/777?text=No+Image"}"
+          alt="${escapeHtml(person.name)}">
+      </div>
+      <div class="poster-info">
+        <strong>${escapeHtml(person.name)}</strong>
+        <small>${escapeHtml(person.known_for_department || "Performer")}</small>
+      </div>
+    </article>`).join("");
+}
+
+function renderWatchlist() {
+  const container = $("#libraryGrid");
+  if (!container) return;
+  try {
+    const saved = JSON.parse(localStorage.getItem("frame-watchlist") || "[]");
+    container.innerHTML = saved.length
+      ? saved.map(renderPoster).join("")
+      : '<p class="empty-state">Your watchlist is empty. Add a title from its detail page.</p>';
+  } catch (error) {
+    showRequestError(container, error);
+  }
+}
+
+function saveItem(id, type, item) {
+  try {
+    const saved = JSON.parse(localStorage.getItem("frame-watchlist") || "[]");
+    const existingIndex = saved.findIndex(entry =>
+      String(entry.id) === String(id) && entry.media_type === type
+    );
+    if (existingIndex >= 0) {
+      saved.splice(existingIndex, 1);
+      toast("Removed from your watchlist.");
+    } else {
+      saved.unshift({ ...item, media_type: type });
+      toast("Added to your watchlist.");
+    }
+    localStorage.setItem("frame-watchlist", JSON.stringify(saved));
+    if ($("#libraryPage")?.classList.contains("active")) renderWatchlist();
+  } catch (error) {
+    console.error(error);
+    toast("Could not update your watchlist in this browser.");
+  }
+}
+
+function showRequestError(container, error) {
+  console.error(error);
+  if (container) {
+    container.innerHTML = `<p class="empty-state">Could not load TMDB data. ${escapeHtml(error.message || "Check your TMDB API token and connection, then try again.")}</p>`;
+  }
+}
+
+async function loadRow(endpoint, elementId) {
+  const container = document.getElementById(elementId);
+  if (!container) return;
+  try {
+    const data = await tmdb(endpoint, { language: "en-US", page: 1 });
+    const items = (data.results || []).filter(item =>
+      item.poster_path && ["movie", "tv"].includes(mediaTypeOf(item))
+    );
+    container.innerHTML = items.map(renderPoster).join("") || '<p class="empty-state">No titles found.</p>';
+  } catch (error) {
+    showRequestError(container, error);
+  }
+}
+
+async function loadHome() {
+  await Promise.all([
+    loadRow("/trending/all/week", "trendingRow"),
+    loadRow("/movie/popular", "popularMovies"),
+    loadRow("/tv/popular", "popularTv")
+  ]);
+  const first = $("#trendingRow .poster-card");
+  if (!first) return;
+  const id = first.dataset.id;
+  const type = first.dataset.type;
+  const title = first.querySelector(".poster-info strong")?.textContent || "Discover something new.";
+  $("#heroTitle").textContent = title;
+  $("#heroDetails").onclick = () => openDetails(id, type);
+  const poster = first.querySelector("img")?.src;
+  if (poster) $("#heroBackdrop").style.backgroundImage = `url("${poster}")`;
+}
+
+async function loadGenres() {
+  const select = $("#genreFilter");
+  if (!select || (select.options.length > 1 && select.dataset.type === state.catalogType)) return;
+  try {
+    const data = await tmdb(`/genre/${state.catalogType}/list`, { language: "en-US" });
+    select.innerHTML = '<option value="">All genres</option>' +
+      (data.genres || []).map(genre =>
+        `<option value="${genre.id}">${escapeHtml(genre.name)}</option>`
+      ).join("");
+    select.dataset.type = state.catalogType;
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+async function loadCatalog(reset = false) {
+  const container = $("#catalogGrid");
+  if (!container || state.catalogLoading) return;
+  if (reset) {
+    state.catalogPage = 1;
+    container.innerHTML = '<div class="loading-line">Loading collection…</div>';
+  }
+  state.catalogLoading = true;
+  try {
+    await loadGenres();
+    const params = {
+      language: "en-US",
+      page: state.catalogPage,
+      sort_by: $("#sortFilter")?.value || "popularity.desc",
+      with_genres: $("#genreFilter")?.value || undefined
+    };
+    const data = await tmdb(`/discover/${state.catalogType}`, params);
+    const results = (data.results || []).filter(item => item.poster_path);
+    const markup = results.map(renderPoster).join("");
+    if (reset) container.innerHTML = markup || '<p class="empty-state">No titles found.</p>';
+    else container.insertAdjacentHTML("beforeend", markup);
+    const count = $("#resultCount");
+    if (count) count.textContent = `${data.total_results || 0} titles`;
+    state.catalogPage += 1;
+  } catch (error) {
+    showRequestError(container, error);
+  } finally {
+    state.catalogLoading = false;
+  }
+}
+
+async function searchTitles(query) {
+  const container = $("#searchGrid");
+  const description = $("#searchDescription");
+  if (!container) return;
+  container.innerHTML = '<div class="loading-line">Searching…</div>';
+  if (description) description.textContent = `Results for “${query}”.`;
+  navigate("search");
+  try {
+    const data = await tmdb("/search/multi", {
+      query,
+      language: "en-US",
+      include_adult: false
+    });
+    const results = (data.results || []).filter(item =>
+      ["movie", "tv"].includes(item.media_type) && item.poster_path
+    );
+    container.innerHTML = results.map(renderPoster).join("") ||
+      '<p class="empty-state">No matching movies or series found.</p>';
+  } catch (error) {
+    showRequestError(container, error);
+  }
+}
+
+async function loadPeople() {
+  const container = $("#peopleGrid");
+  if (!container || container.dataset.loaded === "true") return;
+  try {
+    const data = await tmdb("/person/popular", { language: "en-US", page: 1 });
+    container.innerHTML = renderPeople(data.results || []);
+    container.dataset.loaded = "true";
+  } catch (error) {
+    showRequestError(container, error);
+  }
+}
+
+function bindApp() {
+  document.querySelectorAll("[data-page]").forEach(link => {
+    link.addEventListener("click", event => {
+      event.preventDefault();
+      navigate(link.dataset.page);
+    });
+  });
+
+  $("#searchForm")?.addEventListener("submit", event => {
+    event.preventDefault();
+    const query = $("#searchInput").value.trim();
+    if (query) searchTitles(query);
+  });
+  $("#genreFilter")?.addEventListener("change", () => loadCatalog(true));
+  $("#sortFilter")?.addEventListener("change", () => loadCatalog(true));
+  $("#loadMore")?.addEventListener("click", () => loadCatalog());
+
+  document.addEventListener("click", event => {
+    const person = event.target.closest("[data-person]");
+    if (person) {
+      openPerson(Number(person.dataset.person));
+      return;
+    }
+    const card = event.target.closest(".poster-card[data-id]");
+    if (card) openDetails(card.dataset.id, card.dataset.type);
+  });
+
+  loadHome();
+}
+
+bindApp();
+
 /* ==========================================
    FRAME — COMPLETE MOVIE / SERIES DETAILS
 ========================================== */
@@ -26,7 +317,7 @@ async function openDetails(id, type = "movie") {
 
   } catch (error) {
     console.error(error);
-    toast("Unable to load title details.");
+    toast(error.message || "Unable to load title details.");
   }
 }
 
@@ -815,6 +1106,7 @@ function renderCrewGroup(label, people) {
 async function openPerson(id) {
 
   try {
+    navigate("detail");
 
     const person = await tmdb(
       `/person/${id}`,
@@ -974,7 +1266,7 @@ async function openPerson(id) {
 
   } catch (error) {
 
-    toast("Unable to load person details.");
+    toast(error.message || "Unable to load person details.");
 
   }
 
