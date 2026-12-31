@@ -1,13 +1,19 @@
 const mounted = new WeakMap();
 
-export function mountFlexCarousel(container, cardsMarkup, { label = "Film carousel", onSelect, onActiveChange } = {}) {
+export function mountFlexCarousel(container, cardsMarkup, {
+  label = "Film carousel",
+  onSelect,
+  onActiveChange,
+  selectOnAnyCard = false,
+  className = ""
+} = {}) {
   mounted.get(container)?.();
   if (!cardsMarkup) {
     container.innerHTML = `<p class="empty-state">No titles found in this collection.</p>`;
     return;
   }
 
-  container.classList.add("flex-carousel");
+  container.classList.add("flex-carousel", ...className.split(/\s+/).filter(Boolean));
   container.setAttribute("role", "region");
   container.setAttribute("aria-roledescription", "carousel");
   container.setAttribute("aria-label", label);
@@ -123,6 +129,10 @@ export function mountFlexCarousel(container, cardsMarkup, { label = "Film carous
       suppressClick = false;
       return;
     }
+    if (selectOnAnyCard) {
+      onSelect?.(card, activeIndex);
+      return;
+    }
     const viewportRect = viewport.getBoundingClientRect();
     const cardRect = card.getBoundingClientRect();
     const delta = cardRect.left + cardRect.width / 2 - (viewportRect.left + viewportRect.width / 2);
@@ -139,17 +149,14 @@ export function mountFlexCarousel(container, cardsMarkup, { label = "Film carous
     startX = event.clientX;
     startScroll = viewport.scrollLeft;
     container.setAttribute("data-dragging", "");
-    try {
-      viewport.setPointerCapture(event.pointerId);
-    } catch {
-      dragging = false;
-      container.removeAttribute("data-dragging");
-    }
   };
   const onPointerMove = event => {
     if (!dragging) return;
     const delta = event.clientX - startX;
-    if (Math.abs(delta) > 5) dragStarted = true;
+    if (!dragStarted && Math.abs(delta) > 5) {
+      dragStarted = true;
+      viewport.setPointerCapture(event.pointerId);
+    }
     if (dragStarted) viewport.scrollLeft = startScroll - delta;
   };
   const onPointerUp = () => {

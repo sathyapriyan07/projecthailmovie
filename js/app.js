@@ -976,6 +976,11 @@ function renderDetailPage(data, type) {
     person.job === "Producer" ||
     person.job === "Executive Producer"
   );
+  const crewPeople = [
+    ...new Map(
+      [...directors, ...writers, ...producers].map(person => [person.id, person])
+    ).values()
+  ].slice(0, 20);
 
   const trailer = findTrailer(data.videos?.results || []);
 
@@ -1159,45 +1164,7 @@ function renderDetailPage(data, type) {
         </div>
 
 
-        <div class="cast-grid">
-
-          ${
-            cast.slice(0, 20).map(person => `
-              <article
-                class="cast-card"
-                data-person="${person.id}"
-              >
-
-                <div class="cast-image">
-
-                  <img
-                    loading="lazy"
-                    src="${
-                      imageUrl(person.profile_path, "w185") ||
-                      "https://placehold.co/300x400/171a20/777?text=No+Image"
-                    }"
-                    alt="${escapeHtml(person.name)}"
-                  >
-
-                </div>
-
-                <div class="cast-info">
-
-                  <strong>
-                    ${escapeHtml(person.name)}
-                  </strong>
-
-                  <small>
-                    ${escapeHtml(person.character || "Unknown role")}
-                  </small>
-
-                </div>
-
-              </article>
-            `).join("")
-          }
-
-        </div>
+        <div class="detail-people-carousel" id="detailCastCarousel"></div>
 
       </section>
 
@@ -1221,15 +1188,7 @@ function renderDetailPage(data, type) {
         </div>
 
 
-        <div class="crew-grid">
-
-          ${renderCrewGroup("Director", directors)}
-
-          ${renderCrewGroup("Writers", writers)}
-
-          ${renderCrewGroup("Producers", producers)}
-
-        </div>
+        <div class="detail-people-carousel" id="detailCrewCarousel"></div>
 
       </section>
 
@@ -1474,6 +1433,18 @@ function renderDetailPage(data, type) {
 
   `;
 
+  mountDetailPeopleCarousel(
+    $("#detailCastCarousel"),
+    cast.slice(0, 20),
+    person => person.character || "Unknown role",
+    "Cast members"
+  );
+  mountDetailPeopleCarousel(
+    $("#detailCrewCarousel"),
+    crewPeople,
+    person => person.job || "Crew",
+    "Crew members"
+  );
   if (isMovie) void loadSoundtrackAlbums(title);
 
   /* WATCHLIST BUTTON */
@@ -1509,23 +1480,6 @@ function renderDetailPage(data, type) {
     };
 
   }
-
-
-  /* CAST CLICK */
-
-  $("#detailContent")
-    .querySelectorAll("[data-person]")
-    .forEach(element => {
-
-      element.addEventListener("click", () => {
-
-        openPerson(
-          Number(element.dataset.person)
-        );
-
-      });
-
-    });
 
 
   /* ANIMATIONS */
@@ -1637,76 +1591,41 @@ function getContentRating(data, type) {
 }
 
 
-/* ==========================================
-   CREW GROUP
-========================================== */
-
-function renderCrewGroup(label, people) {
-
-  const uniquePeople = [
-    ...new Map(
-      people.map(person => [
-        person.id,
-        person
-      ])
-    ).values()
-  ].slice(0, 8);
-
-
-  return `
-
-    <div class="crew-group">
-
-      <div class="crew-group-title">
-        ${label}
+function renderDetailPeopleCards(people, subtitleFor) {
+  return people.filter(person => person?.id).map(person => `
+    <article
+      class="poster-card detail-person-card"
+      data-person="${Number(person.id)}"
+      tabindex="0"
+    >
+      <div class="poster-wrap">
+        <img
+          loading="lazy"
+          src="${escapeHtml(imageUrl(person.profile_path, "w185") || "https://placehold.co/300x400/171a20/777?text=No+Image")}"
+          alt="${escapeHtml(person.name)}"
+        >
       </div>
+      <div class="poster-info">
+        <strong>${escapeHtml(person.name)}</strong>
+        <small>${escapeHtml(subtitleFor(person))}</small>
+      </div>
+    </article>
+  `).join("");
+}
 
-      ${
-        uniquePeople.length
-          ? uniquePeople.map(person => `
-              <div
-                class="crew-person"
-                data-person="${person.id}"
-              >
-
-                <div class="crew-avatar">
-
-                  <img
-                    loading="lazy"
-                    src="${
-                      imageUrl(person.profile_path, "w185") ||
-                      "https://placehold.co/100x100/171a20/777?text=No+Image"
-                    }"
-                    alt=""
-                  >
-
-                </div>
-
-                <div>
-
-                  <strong>
-                    ${escapeHtml(person.name)}
-                  </strong>
-
-                  <small>
-                    ${escapeHtml(person.job || label)}
-                  </small>
-
-                </div>
-
-              </div>
-            `).join("")
-          : `
-              <p class="crew-empty">
-                Information unavailable.
-              </p>
-            `
-      }
-
-    </div>
-
-  `;
-
+function mountDetailPeopleCarousel(container, people, subtitleFor, label) {
+  if (!container) return;
+  const cardsMarkup = renderDetailPeopleCards(people, subtitleFor);
+  if (!cardsMarkup) {
+    container.innerHTML = `<p class="empty-state">${escapeHtml(label)} information is unavailable.</p>`;
+    return;
+  }
+  mountFlexCarousel(container, cardsMarkup, {
+    label,
+    className: "flex-carousel--portraits",
+    selectOnAnyCard: true,
+    onSelect: card => void openPerson(Number(card.dataset.person))
+  });
 }
 
 

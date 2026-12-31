@@ -92,6 +92,18 @@
   isolation: isolate;
 }
 
+.flex-carousel--portraits {
+  --carousel-card-width: clamp(110px, 13vw, 165px);
+}
+
+.flex-carousel--portraits .flex-carousel__viewport {
+  height: clamp(280px, 27vw, 350px);
+}
+
+.flex-carousel--portraits .poster-wrap {
+  aspect-ratio: 3 / 4;
+}
+
 .flex-carousel .poster-wrap::after {
   z-index: 2;
 }
@@ -216,6 +228,14 @@
   .flex-carousel__viewport {
     height: clamp(190px, 58vw, 250px);
     padding-block: 12px;
+  }
+
+  .flex-carousel--portraits {
+    --carousel-card-width: min(36vw, 145px);
+  }
+
+  .flex-carousel--portraits .flex-carousel__viewport {
+    height: clamp(250px, 70vw, 300px);
   }
 
   .flex-carousel__track {
