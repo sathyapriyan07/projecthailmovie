@@ -46,6 +46,7 @@ export function mountFlexCarousel(container, cardsMarkup, {
   let startX = 0;
   let startScroll = 0;
   let suppressClick = false;
+  let activePointerId = null;
 
   const renderActive = (index, delta) => {
     const active = Math.abs(delta) < Math.max(34, cards[index].offsetWidth * 0.3);
@@ -146,12 +147,13 @@ export function mountFlexCarousel(container, cardsMarkup, {
     if (event.button !== undefined && event.button !== 0 || event.target.closest("button")) return;
     dragging = true;
     dragStarted = false;
+    activePointerId = event.pointerId;
     startX = event.clientX;
     startScroll = viewport.scrollLeft;
     container.setAttribute("data-dragging", "");
   };
   const onPointerMove = event => {
-    if (!dragging) return;
+    if (!dragging || event.pointerId !== activePointerId) return;
     const delta = event.clientX - startX;
     if (!dragStarted && Math.abs(delta) > 5) {
       dragStarted = true;
@@ -159,9 +161,10 @@ export function mountFlexCarousel(container, cardsMarkup, {
     }
     if (dragStarted) viewport.scrollLeft = startScroll - delta;
   };
-  const onPointerUp = () => {
-    if (!dragging) return;
+  const onPointerUp = event => {
+    if (!dragging || event.pointerId !== activePointerId) return;
     dragging = false;
+    activePointerId = null;
     container.removeAttribute("data-dragging");
     if (dragStarted) {
       suppressClick = true;
@@ -199,9 +202,9 @@ export function mountFlexCarousel(container, cardsMarkup, {
 
   viewport.addEventListener("scroll", onScroll, { passive: true });
   viewport.addEventListener("pointerdown", onPointerDown);
-  viewport.addEventListener("pointermove", onPointerMove);
-  viewport.addEventListener("pointerup", onPointerUp);
-  viewport.addEventListener("pointercancel", onPointerUp);
+  window.addEventListener("pointermove", onPointerMove);
+  window.addEventListener("pointerup", onPointerUp);
+  window.addEventListener("pointercancel", onPointerUp);
   viewport.addEventListener("wheel", onWheel, { passive: false });
   container.addEventListener("click", onClick);
   container.addEventListener("keydown", onKeyDown);
@@ -214,9 +217,9 @@ export function mountFlexCarousel(container, cardsMarkup, {
     resizeObserver.disconnect();
     viewport.removeEventListener("scroll", onScroll);
     viewport.removeEventListener("pointerdown", onPointerDown);
-    viewport.removeEventListener("pointermove", onPointerMove);
-    viewport.removeEventListener("pointerup", onPointerUp);
-    viewport.removeEventListener("pointercancel", onPointerUp);
+    window.removeEventListener("pointermove", onPointerMove);
+    window.removeEventListener("pointerup", onPointerUp);
+    window.removeEventListener("pointercancel", onPointerUp);
     viewport.removeEventListener("wheel", onWheel);
     container.removeEventListener("click", onClick);
     container.removeEventListener("keydown", onKeyDown);
