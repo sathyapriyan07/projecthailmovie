@@ -24,6 +24,7 @@ let genreRequestId = 0;
 let soundtrackRequestId = 0;
 const carouselTrailerCache = new Map();
 const carouselTrailerCleanups = new WeakMap();
+let activeCarouselTrailerStop = null;
 
 const pageIds = {
   home: "homePage",
@@ -66,6 +67,7 @@ function showError(container, error, prefix = "Unable to load titles.") {
 }
 
 function navigate(page, { updateHash = true } = {}) {
+  if (page !== "home") activeCarouselTrailerStop?.();
   const pageId = pageIds[page] || pageIds.home;
   state.page = pageIds[page] ? page : "home";
   $$(".page").forEach(section => section.classList.toggle("active", section.id === pageId));
@@ -99,7 +101,7 @@ function navigate(page, { updateHash = true } = {}) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-function renderPosterCards(items = [], { useBackdrops = false } = {}) {
+function renderPosterCards(items = [], { useBackdrops = false, showTrailerButton = false } = {}) {
   return items.filter(item => item && item.id && item.media_type !== "person")
     .map(item => {
       const type = mediaTypeOf(item);
@@ -112,6 +114,7 @@ function renderPosterCards(items = [], { useBackdrops = false } = {}) {
           <div class="poster-wrap">
             <img loading="lazy" src="${image || "https://placehold.co/500x750/e2ddd1/777?text=No+Poster"}" alt="${escapeHtml(title)} ${useBackdrops ? "backdrop" : "poster"}">
             <span class="poster-rating">★ ${Number(item.vote_average || 0).toFixed(1)}</span>
+            ${showTrailerButton ? `<button class="play-trailer" type="button" aria-label="Play ${escapeHtml(title)} trailer">▶ <span>Play trailer</span></button>` : ""}
             <button class="save-quick" type="button" aria-label="Save ${escapeHtml(title)}" title="Add to watchlist">♡</button>
           </div>
           <div class="poster-info">
@@ -141,7 +144,7 @@ function renderCollection(container, items, type) {
     container.innerHTML = renderPeopleCards(items) || `<p class="empty-state">No people found in this collection.</p>`;
     return;
   }
-  const cardsMarkup = renderPosterCards(items, { useBackdrops: true });
+  const cardsMarkup = renderPosterCards(items, { useBackdrops: true, showTrailerButton: true });
   const label = container.id === "trendingRow"
     ? "Trending films and series"
     : container.id === "popularTv"
@@ -153,13 +156,12 @@ function renderCollection(container, items, type) {
 
   mountFlexCarousel(container, cardsMarkup, {
     label,
-    onSelect: card => void openDetails(Number(card.dataset.id), card.dataset.type || "movie"),
-    onActiveChange: trailerPreview?.onActiveChange
+    onSelect: card => void openDetails(Number(card.dataset.id), card.dataset.type || "movie")
   });
 }
 
 function setupCarouselTrailerPreview(container) {
-  let activeCard = null;
+  let selectedCard = null;
   let isVisible = false;
   let requestVersion = 0;
 
@@ -171,9 +173,9 @@ function setupCarouselTrailerPreview(container) {
   };
 
   const loadActivePreview = async () => {
-    if (!activeCard || !isVisible || document.hidden) return;
+    if (!selectedCard || !isVisible || document.hidden) return;
 
-    const card = activeCard;
+    const card = selectedCard;
     const id = Number(card.dataset.id);
     const type = card.dataset.type === "tv" ? "tv" : "movie";
     if (!Number.isSafeInteger(id) || id <= 0) return;
@@ -195,8 +197,8 @@ function setupCarouselTrailerPreview(container) {
     }
 
     const trailer = await trailerPromise;
-    if (!trailer || version !== requestVersion || activeCard !== card ||
-        !isVisible || document.hidden || !card.isConnected || !card.hasAttribute("data-active")) return;
+    if (!trailer || version !== requestVersion || selectedCard !== card ||
+        !isVisible || document.hidden || !card.isConnected) return;
 
     const wrapper = card.querySelector(".poster-wrap");
     if (!wrapper || wrapper.querySelector(".homepage-trailer-frame")) return;
@@ -209,7 +211,7 @@ function setupCarouselTrailerPreview(container) {
     frame.setAttribute("aria-hidden", "true");
     frame.tabIndex = -1;
     frame.addEventListener("load", () => {
-      if (version === requestVersion && activeCard === card && isVisible) {
+      if (version === requestVersion && selectedCard === card && isVisible) {
         frame.classList.add("is-loaded");
       }
     }, { once: true });
@@ -218,18 +220,32 @@ function setupCarouselTrailerPreview(container) {
     wrapper.prepend(frame);
   };
 
-  const onActiveChange = card => {
-    activeCard = card;
+  const stopPreview = () => {
+    selectedCard = null;
     clearPreview();
+    if (activeCarouselTrailerStop === stopPreview) activeCarouselTrailerStop = null;
+  };
+
+  const onTrailerClick = event => {
+    const button = event.target.closest(".play-trailer");
+    if (!button || !container.contains(button)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const card = button.closest(".poster-card");
+    if (!card) return;
+    if (selectedCard === card) {
+      stopPreview();
+      return;
+    }
+    activeCarouselTrailerStop?.();
+    selectedCard = card;
+    clearPreview();
+    activeCarouselTrailerStop = stopPreview;
     void loadActivePreview();
   };
 
   const onVisibilityChange = () => {
-    if (document.hidden) {
-      clearPreview();
-    } else if (isVisible) {
-      void loadActivePreview();
-    }
+    if (document.hidden) stopPreview();
   };
 
   const observer = "IntersectionObserver" in window
@@ -238,7 +254,7 @@ function setupCarouselTrailerPreview(container) {
         if (nextVisibility === isVisible) return;
         isVisible = nextVisibility;
         if (isVisible) void loadActivePreview();
-        else clearPreview();
+        else stopPreview();
       }, { threshold: 0.1 })
     : null;
 
@@ -247,14 +263,15 @@ function setupCarouselTrailerPreview(container) {
     const rect = container.getBoundingClientRect();
     isVisible = rect.bottom > 0 && rect.top < window.innerHeight;
   }
+  container.addEventListener("click", onTrailerClick);
   document.addEventListener("visibilitychange", onVisibilityChange);
 
   return {
-    onActiveChange,
     cleanup() {
       observer?.disconnect();
+      container.removeEventListener("click", onTrailerClick);
       document.removeEventListener("visibilitychange", onVisibilityChange);
-      clearPreview();
+      stopPreview();
     }
   };
 }

@@ -121,7 +121,7 @@ export function mountFlexCarousel(container, cardsMarkup, {
 
   const onScroll = () => queueUpdate();
   const onClick = event => {
-    if (event.target.closest(".save-quick")) return;
+    if (event.target.closest(".save-quick, .play-trailer")) return;
     const card = event.target.closest(".poster-card");
     if (!card || !container.contains(card)) return;
     event.stopPropagation();
