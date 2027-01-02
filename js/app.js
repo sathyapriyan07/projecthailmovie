@@ -302,19 +302,29 @@ function updateHero(item) {
   const backdrop = imageUrl(item.backdrop_path, "original");
   const title = titleOf(item);
   const backdropElement = $("#heroBackdrop");
-  if (backdropElement && backdrop) backdropElement.style.backgroundImage = `url("${backdrop}")`;
-  const posterElement = $("#heroPoster");
-  const poster = imageUrl(item.poster_path);
-  const artwork = $("#heroArtwork");
-  if (artwork) artwork.hidden = !poster;
-  if (posterElement) {
-    posterElement.hidden = !poster;
-    if (poster) {
-      posterElement.src = poster;
-      posterElement.alt = `${title} poster`;
-    }
+  if (backdropElement) {
+    backdropElement.hidden = !backdrop;
+    if (backdrop) backdropElement.src = backdrop;
   }
-  if ($("#heroTitle")) $("#heroTitle").innerHTML = `${escapeHtml(title)}<br><em>on the big screen.</em>`;
+  const mediaType = mediaTypeOf(item);
+  const year = yearOf(item);
+  const rating = Number(item.vote_average);
+  const metadata = [
+    mediaType === "tv" ? "Series" : "Film",
+    year,
+    Number.isFinite(rating) && rating > 0 ? `TMDB ${rating.toFixed(1)}` : ""
+  ].filter(Boolean);
+  const titleElement = $("#heroTitle");
+  if (titleElement) titleElement.textContent = title;
+  const metaElement = $("#heroMeta");
+  if (metaElement) {
+    metaElement.textContent = metadata.join(" · ");
+    metaElement.hidden = metadata.length === 0;
+  }
+  const detailsButton = $("#heroDetails");
+  if (detailsButton) {
+    detailsButton.innerHTML = `${mediaType === "tv" ? "Explore series" : "Explore film"} <span aria-hidden="true">↗</span>`;
+  }
   if ($("#heroOverview")) $("#heroOverview").textContent = item.overview || "A story worth your time.";
 }
 
