@@ -25,6 +25,7 @@ let soundtrackRequestId = 0;
 const carouselTrailerCache = new Map();
 const carouselTrailerCleanups = new WeakMap();
 let activeCarouselTrailerStop = null;
+const southIndianLanguages = "ta|ml|te|kn";
 
 const pageIds = {
   home: "homePage",
@@ -279,13 +280,17 @@ function setupCarouselTrailerPreview(container) {
 async function loadHome() {
   const requests = [
     { selector: "#trendingRow", path: "/trending/all/week" },
-    { selector: "#popularMovies", path: "/movie/popular" },
+    {
+      selector: "#popularMovies",
+      path: "/discover/movie",
+      params: { with_original_language: southIndianLanguages, sort_by: "popularity.desc" }
+    },
     { selector: "#popularTv", path: "/tv/popular" }
   ];
   await Promise.all(requests.map(async request => {
     const container = $(request.selector);
     try {
-      const data = await tmdb(request.path, { language: "en-US" });
+      const data = await tmdb(request.path, { language: "en-US", ...request.params });
       renderCollection(container, data.results || []);
       if (request.path === "/trending/all/week" && data.results?.length) {
         state.featured = data.results.find(item => item.backdrop_path) || data.results[0];
@@ -302,29 +307,19 @@ function updateHero(item) {
   const backdrop = imageUrl(item.backdrop_path, "original");
   const title = titleOf(item);
   const backdropElement = $("#heroBackdrop");
-  if (backdropElement) {
-    backdropElement.hidden = !backdrop;
-    if (backdrop) backdropElement.src = backdrop;
+  if (backdropElement && backdrop) backdropElement.style.backgroundImage = `url("${backdrop}")`;
+  const posterElement = $("#heroPoster");
+  const poster = imageUrl(item.poster_path);
+  const artwork = $("#heroArtwork");
+  if (artwork) artwork.hidden = !poster;
+  if (posterElement) {
+    posterElement.hidden = !poster;
+    if (poster) {
+      posterElement.src = poster;
+      posterElement.alt = `${title} poster`;
+    }
   }
-  const mediaType = mediaTypeOf(item);
-  const year = yearOf(item);
-  const rating = Number(item.vote_average);
-  const metadata = [
-    mediaType === "tv" ? "Series" : "Film",
-    year,
-    Number.isFinite(rating) && rating > 0 ? `TMDB ${rating.toFixed(1)}` : ""
-  ].filter(Boolean);
-  const titleElement = $("#heroTitle");
-  if (titleElement) titleElement.textContent = title;
-  const metaElement = $("#heroMeta");
-  if (metaElement) {
-    metaElement.textContent = metadata.join(" · ");
-    metaElement.hidden = metadata.length === 0;
-  }
-  const detailsButton = $("#heroDetails");
-  if (detailsButton) {
-    detailsButton.innerHTML = `${mediaType === "tv" ? "Explore series" : "Explore film"} <span aria-hidden="true">↗</span>`;
-  }
+  if ($("#heroTitle")) $("#heroTitle").innerHTML = `${escapeHtml(title)}<br><em>on the big screen.</em>`;
   if ($("#heroOverview")) $("#heroOverview").textContent = item.overview || "A story worth your time.";
 }
 
@@ -364,7 +359,10 @@ async function loadCatalog({ append = false } = {}) {
     language: "en-US",
     page: append ? state.catalogPage + 1 : 1,
     sort_by: sortBy.replace("primary_release_date", dateSort),
-    with_genres: $("#genreFilter")?.value || undefined
+    with_genres: $("#genreFilter")?.value || undefined,
+    with_original_language: state.catalogType === "movie"
+      ? $("#movieLanguageFilter")?.value || undefined
+      : undefined
   };
   try {
     const data = await tmdb(`/discover/${state.catalogType}`, params);
@@ -420,13 +418,15 @@ async function loadPeople() {
 
 function openCatalog(page) {
   state.catalogType = page === "tv" ? "tv" : "movie";
+  const movieLanguageFilter = $("#movieLanguageFilter");
+  if (movieLanguageFilter) movieLanguageFilter.hidden = state.catalogType !== "movie";
   if ($("#catalogTitle")) {
     $("#catalogTitle").innerHTML = `${state.catalogType === "tv" ? "Series" : "Movies"}<span class="accent">.</span>`;
   }
   if ($("#catalogDescription")) {
     $("#catalogDescription").textContent = state.catalogType === "tv"
       ? "Explore the series worth staying in for."
-      : "Explore the films everyone is talking about.";
+      : "Explore Tamil, Malayalam, Telugu and Kannada cinema, or browse films from every language.";
   }
   return loadGenres().then(() => loadCatalog());
 }
@@ -591,6 +591,7 @@ function bindEvents() {
     void loadSearch($("#searchInput")?.value || "");
   });
   $("#genreFilter")?.addEventListener("change", () => void loadCatalog());
+  $("#movieLanguageFilter")?.addEventListener("change", () => void loadCatalog());
   $("#sortFilter")?.addEventListener("change", () => void loadCatalog());
   $("#loadMore")?.addEventListener("click", () => void loadCatalog({ append: true }));
   $("#heroDetails")?.addEventListener("click", () => {
